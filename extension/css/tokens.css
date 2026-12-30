@@ -8,6 +8,7 @@
     --background-mod-normal: hsl(var(--opacity-16-hsl)/0.1607843137254902);
     --background-mod-strong: hsl(var(--opacity-20-hsl)/0.2);
     --background-mod-subtle: hsl(var(--opacity-12-hsl)/0.12156862745098039);
+    --background-scrim-lightbox: hsl(var(--opacity-black-92-hsl)/0.9215686274509803);
     --background-surface-high: var(--neutral-64);
     --background-surface-higher: var(--neutral-62);
     --background-surface-highest: var(--neutral-60);
@@ -112,6 +113,7 @@
     --opacity-black-60-hsl: 0 calc(var(--saturation-factor, 1)*0%) 0%;
     --opacity-black-80: hsl(var(--opacity-black-80-hsl)/0.8);
     --opacity-black-80-hsl: 0 calc(var(--saturation-factor, 1)*0%) 0%;
+    --opacity-black-92-hsl: 0 calc(var(--saturation-factor, 1)*0%) 0%;
     --opacity-blurple-24-hsl: 234.935 calc(var(--saturation-factor, 1)*85.556%) 64.706%;
     --opacity-blurple-8-hsl: 234.935 calc(var(--saturation-factor, 1)*85.556%) 64.706%;
     --opacity-white-40: hsl(var(--opacity-white-40-hsl)/0.4);

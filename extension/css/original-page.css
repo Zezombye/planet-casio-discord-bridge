@@ -1,0 +1,6 @@
+/* The page of the site, until page.html takes its place (js/main.js). */
+
+html:not([data-replaced]) {
+    visibility: hidden !important;
+    background: #323339 !important;
+}

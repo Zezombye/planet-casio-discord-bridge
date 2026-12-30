@@ -1,7 +1,7 @@
 // Turns the HTML written by others (messages, posts of the forum, statuses) into safe DOM nodes, with the classes of our stylesheet.
 
 // File name (without .gif) -> code to type. From the editor and the messages of the forum.
-export const SMILEYS = {
+const SMILEYS = {
     smile: ":)",
     wink: ";)",
     grin: ":D",
@@ -38,13 +38,6 @@ export const SMILEYS = {
     fusil: ":fusil:",
 };
 
-// Emojis that the site has not. The codes are ours: server.py replaces them (same list there) before sending.
-export const UNICODE_EMOJIS = {
-    ":skull:": "💀",
-    ":sob:": "😭",
-    ":thinking:": "🤔",
-};
-
 const ALLOWED_TAGS = new Set(["A", "B", "STRONG", "I", "EM", "U", "S", "STRIKE", "DEL", "CODE", "PRE", "BLOCKQUOTE", "SPAN", "BR", "SMALL", "BIG", "SUB", "SUP", "P", "DIV"]);
 // In previews only: the site doesn't give them in messages.
 const RICH_TAGS = new Set(["UL", "OL", "LI", "HR", "DETAILS", "SUMMARY", "TABLE", "THEAD", "TBODY", "TR", "TD", "TH", "H1", "H2", "H3"]);
@@ -53,7 +46,7 @@ const MENTION = /@([\p{L}\p{N}_-]+)/gu;
 const DISCORD_EMOJI = /<a?:(\w+):(\d+)>/g;
 
 // Text with the emojis of Discord (<:name:id>) that some sites put in their previews.
-export function withDiscordEmojis(text) {
+function withDiscordEmojis(text) {
     const nodes = [];
     let last = 0;
     for (const match of text.matchAll(DISCORD_EMOJI)) {
@@ -92,7 +85,7 @@ function convertImage(source, isRich) {
     if (file in SMILEYS) {
         const image = document.createElement("img");
         image.className = "emoji";
-        image.src = `/smileys/${file}.gif`;
+        image.src = asset(`smileys/${file}.gif`);
         image.alt = image.title = SMILEYS[file];
         return image;
     }
@@ -134,7 +127,7 @@ function convert(source, state, result) {
     return [node];
 }
 
-export function renderContent(target, html, state) {
+function renderContent(target, html, state) {
     const result = { mentionsUser: false };
     // The parsed document is inert: nothing in it runs or gets loaded.
     const parsed = new DOMParser().parseFromString(html, "text/html");
@@ -153,12 +146,15 @@ function luminance(rgb) {
 }
 
 const MIN_CONTRAST = 4.5;
-const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
 
+// [red, green, blue] of a CSS colour, or null for one that has no such form. The browser does the work.
 function toRgb(cssColour) {
-    context.fillStyle = cssColour;
-    context.fillRect(0, 0, 1, 1);
-    return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    const probe = element("span");
+    probe.style.color = cssColour;
+    document.body.append(probe);
+    const match = /^rgba?\((\d+), (\d+), (\d+)/.exec(getComputedStyle(probe).color);
+    probe.remove();
+    return match && match.slice(1).map(Number);
 }
 
 let backgroundLuminance = null;
@@ -172,11 +168,14 @@ function readableColour(rgb) {
     }
 }
 
-const readableCssColour = (colour) => readableColour(toRgb(colour));
+function readableCssColour(colour) {
+    const rgb = toRgb(colour);
+    return rgb ? readableColour(rgb) : colour;
+}
 
 const authorStyles = new Map();
 
-export function renderAuthorStyle(node, css) {
+function renderAuthorStyle(node, css) {
     if (!css) return;
     if (!authorStyles.has(css)) {
         const style = document.createElement("span").style;

@@ -1,0 +1,56 @@
+{
+    "manifest_version": 3,
+    "name": "Shoutbox Planète Casio façon Discord",
+    "short_name": "Shoutbox PC",
+    "version": "1.0.0",
+    "description": "Remplace la page de la shoutbox de Planète Casio par une interface qui ressemble à Discord, avec l'aperçu des liens et l'envoi de fichiers.",
+    "minimum_chrome_version": "121",
+    "homepage_url": "https://github.com/Zezombye/planet-casio-discord-bridge",
+    "icons": {
+        "16": "icons/16.png",
+        "32": "icons/32.png",
+        "48": "icons/48.png",
+        "128": "icons/128.png"
+    },
+    "content_scripts": [
+        {
+            "matches": ["https://www.planet-casio.com/Fr/shoutbox", "https://www.planet-casio.com/Fr/shoutbox?*"],
+            "run_at": "document_start",
+            "css": ["css/original-page.css"],
+            "js": ["js/dom.js", "js/sanitize.js", "js/markdown.js", "js/embeds.js", "js/forum.js", "js/previews.js", "js/site.js", "js/uploads.js", "js/viewer.js", "js/app.js", "js/main.js"]
+        }
+    ],
+    "background": {
+        "service_worker": "background.js",
+        "scripts": ["background.js"]
+    },
+    "declarative_net_request": {
+        "rule_resources": [
+            {
+                "id": "page",
+                "enabled": true,
+                "path": "rules.json"
+            }
+        ]
+    },
+    "permissions": ["declarativeNetRequestWithHostAccess"],
+    "host_permissions": ["https://*/*", "http://*/*"],
+    "web_accessible_resources": [
+        {
+            "resources": ["page.html", "upload.html", "css/*", "fonts/*", "smileys/*"],
+            "matches": ["https://www.planet-casio.com/*"]
+        }
+    ],
+    "browser_specific_settings": {
+        "gecko": {
+            "id": "shoutbox@zez.dev",
+            "strict_min_version": "140.0",
+            "data_collection_permissions": {
+                "required": ["none"]
+            }
+        },
+        "gecko_android": {
+            "strict_min_version": "142.0"
+        }
+    }
+}

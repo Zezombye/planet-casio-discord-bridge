@@ -1,0 +1,122 @@
+/* Picture opened over the page. */
+
+.viewer {
+    width: 100vw;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    overflow: hidden;
+
+    &::backdrop {
+        background: var(--background-scrim-lightbox);
+    }
+
+    &[open] {
+        animation: viewer-open 0.15s ease-out;
+    }
+}
+
+@keyframes viewer-open {
+    from {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .viewer[open] {
+        animation: none;
+    }
+}
+
+.viewer-stage {
+    display: grid;
+    place-items: safe center;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    scrollbar-width: none;
+
+    &.is-zoomed {
+        overflow: auto;
+    }
+}
+
+.viewer-image {
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 128px);
+    border-radius: 4px;
+    cursor: zoom-in;
+
+    .is-zoomed > & {
+        max-width: none;
+        max-height: none;
+        border-radius: 0;
+        cursor: zoom-out;
+    }
+}
+
+.viewer-toolbar {
+    position: absolute;
+    top: 16px;
+    inset-inline-end: 16px;
+    display: flex;
+    gap: 8px;
+}
+
+.viewer-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    background: var(--background-surface-high);
+    color: var(--interactive-text-default);
+
+    &:hover {
+        background: var(--background-surface-higher);
+        color: var(--interactive-text-hover);
+    }
+
+    svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    &.is-previous,
+    &.is-next {
+        position: absolute;
+        top: calc(50% - 20px);
+    }
+
+    &.is-previous {
+        inset-inline-start: 16px;
+
+        svg {
+            transform: rotate(90deg);
+        }
+    }
+
+    &.is-next {
+        inset-inline-end: 16px;
+
+        svg {
+            transform: rotate(-90deg);
+        }
+    }
+}
+
+/* What can be opened. */
+.embed-image img,
+.embed-thumbnail,
+.embed-inline-image,
+.component-thumbnail {
+    cursor: zoom-in;
+}

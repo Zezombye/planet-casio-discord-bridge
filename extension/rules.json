@@ -1,0 +1,19 @@
+[
+    {
+        "id": 1,
+        "condition": {
+            "regexFilter": "^https://www\\.planet-casio\\.com/Fr/shoutbox(\\?.*)?$",
+            "resourceTypes": ["main_frame"]
+        },
+        "action": {
+            "type": "modifyHeaders",
+            "responseHeaders": [
+                {
+                    "header": "Content-Security-Policy",
+                    "operation": "set",
+                    "value": "script-src 'none'; object-src 'none'; base-uri 'none'"
+                }
+            ]
+        }
+    }
+]

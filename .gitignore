@@ -1,6 +1,3 @@
-__pycache__/
-# Avatars downloaded by server.py.
-/cache/
-# Session of the account that posts: never to be published.
+# Session of a Planète Casio account, from the old server version: never to be published.
 /cookie.json
 /discord-embed-doc

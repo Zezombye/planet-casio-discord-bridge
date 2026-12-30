@@ -1,8 +1,7 @@
-// Files waiting in a composer: picked, pasted or dropped, shown above the text, and sent with the message. server.py puts them on transfer.breizh.pm.
+// Files waiting in a composer: picked, pasted or dropped, shown above the text, and sent with the message. They go to transfer.breizh.pm.
 
-import { element, icon } from "./embeds.js";
 
-export class Attachments {
+class Attachments {
     // `composerBox` gets the list, `onChange` is called when a file comes or goes.
     constructor(composerBox, onChange) {
         this.box = composerBox;
@@ -64,7 +63,7 @@ export class Attachments {
             item.progress.hidden = false;
             item.node.classList.remove("is-failed");
             try {
-                item.link = await send(item.file, (value) => (item.progress.value = value));
+                item.link = await sendFile(item.file, (value) => (item.progress.value = value));
             } catch (error) {
                 item.node.classList.add("is-failed");
                 item.progress.hidden = true;
@@ -75,19 +74,42 @@ export class Attachments {
     }
 }
 
-// XMLHttpRequest, as fetch() doesn't tell the progress of what it sends.
-function send(file, onProgress) {
-    return new Promise((resolve, reject) => {
-        const request = new XMLHttpRequest();
-        request.open("POST", "/api/upload?" + new URLSearchParams({ name: file.name }));
-        request.setRequestHeader("Content-Type", file.type || "application/octet-stream");
-        request.responseType = "json";
-        request.upload.addEventListener("progress", (event) => onProgress(event.loaded / event.total));
-        request.addEventListener("load", () => {
-            if (request.status === 200 && request.response?.link) resolve(request.response.link);
-            else reject(new Error(request.response?.error ?? `HTTP ${request.status}`));
+// The frame of upload.html does the sending, as a page can't send files to another site.
+const uploadFrame = {
+    frame: null,
+    waiting: new Map(), // id -> what to do with the answers
+    nextId: 1,
+    opening: null,
+
+    async open() {
+        this.frame = element("iframe");
+        this.frame.hidden = true;
+        this.frame.src = asset("upload.html");
+        window.addEventListener("message", ({ data, source }) => {
+            if (source === this.frame.contentWindow) this.waiting.get(data.id)?.(data);
         });
-        request.addEventListener("error", () => reject(new Error(`envoi de ${file.name} interrompu`)));
-        request.send(file);
-    });
+        await new Promise((resolve) => {
+            this.frame.addEventListener("load", resolve, { once: true });
+            document.body.append(this.frame);
+        });
+    },
+};
+
+// Returns the link.
+async function sendFile(file, onProgress) {
+    uploadFrame.opening ??= uploadFrame.open();
+    await uploadFrame.opening;
+    const id = uploadFrame.nextId++;
+    try {
+        return await new Promise((resolve, reject) => {
+            uploadFrame.waiting.set(id, ({ progress, link, error }) => {
+                if (link) resolve(link);
+                else if (error) reject(new Error(error));
+                else onProgress(progress);
+            });
+            uploadFrame.frame.contentWindow.postMessage({ id, file }, new URL(asset("")).origin);
+        });
+    } finally {
+        uploadFrame.waiting.delete(id);
+    }
 }

@@ -1,30 +1,9 @@
-// Shows the previews made by embeds.py and forum.py. Whatever comes from another site is text or goes through renderContent: never HTML as it is.
+// Shows the previews made by previews.js and forum.js. Whatever comes from another site is text or goes through renderContent: never HTML as it is.
 
-import { renderAuthorStyle, renderContent, withDiscordEmojis } from "./content.js";
-import { renderMarkdown } from "./markdown.js";
 
 const LARGE = { width: 400, height: 300 }; // Discord's limits for the media of a card
 const TALL = { width: 400, height: 450 }; // for an upright video (YouTube, TikTok)
 const BARE = { width: 550, height: 350 }; // and for a link straight to a file
-
-export function element(tag, className, ...children) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    node.append(...children.filter((child) => child !== null && child !== undefined));
-    return node;
-}
-
-export function icon(name) {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("aria-hidden", "true");
-    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
-    use.setAttribute("href", `#icon-${name}`);
-    svg.append(use);
-    return svg;
-}
-
-const isWebUrl = (url) => typeof url === "string" && /^https?:\/\//i.test(url);
 
 function linkTo(url, className, ...children) {
     const node = element(isWebUrl(url) ? "a" : "span", className, ...children);
@@ -344,8 +323,8 @@ function componentEmbed(embed) {
     return hidden(node, embed.component.spoiler);
 }
 
-// `avatarFor(author id, name)` gives an <img> that follows the avatars of server.py.
-export function renderEmbed(url, embed, avatarFor) {
+// `avatarFor(author id, name)` gives an <img> that gets the avatar once it is known.
+function renderEmbed(url, embed, avatarFor) {
     const [first] = embed.media ?? [];
     switch (embed.kind) {
         case "forum": return forumPost(url, embed, avatarFor);

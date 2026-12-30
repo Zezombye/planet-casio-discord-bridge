@@ -1,20 +1,15 @@
-// Discord-like client for the Planète Casio shoutbox. server.py polls the site; this page only talks to server.py.
+// The page: channels, messages, unread messages, composer.
 
-import { renderContent, renderAuthorStyle, SMILEYS, UNICODE_EMOJIS } from "./content.js";
-import { element, icon, renderEmbed } from "./embeds.js";
-import { Attachments } from "./uploads.js";
 
 const CHANNELS = {
     hs: { topic: "Discussions hors-sujet" },
     projets: { topic: "Projets et programmation" },
 };
-// server.py keeps the messages in memory: asking it often costs nothing to planet-casio.com.
-const REFRESH_MS = 2000;
 // Discord starts a new group (avatar + name) when the same author comes back after this long.
 const GROUP_SECONDS = 7 * 60;
 const COUNTER_FROM = 50; // characters left
 
-const PROFILE_URL = "https://www.planet-casio.com/Fr/compte/voir_profil.php?membre=";
+const PROFILE_URL = `${SITE}/Fr/compte/voir_profil.php?membre=`;
 
 const timeFormat = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
 const dateFormat = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" });
@@ -22,17 +17,14 @@ const longDateFormat = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month:
 const fullFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "full", timeStyle: "medium" });
 
 const state = {
-    username: null,
-    canPost: false,
-    maxLength: 300,
-    avatars: new Set(), // ids of the authors whose avatar server.py has
+    username: null, // in lower case, null for a guest
+    avatars: new Map(), // author id -> address
     authors: new Set(), // names seen, in lower case: what @name may refer to
     embeds: new Map(), // link -> preview
-    embedsVersion: "",
 };
 
-// What counts in the limit: server.py turns the codes of unicode emojis into the emojis before sending.
-const sentLength = (text) => text.replace(/:\w+:/g, (code) => UNICODE_EMOJIS[code] ?? code).length;
+// What counts in the limit.
+const sentLength = (text) => withUnicodeEmojis(text).length;
 
 const dateOf = (message) => new Date(message.posted * 1000);
 
@@ -56,7 +48,7 @@ function avatarFor(authorId, name) {
     const image = element("img", "avatar");
     image.alt = "";
     image.dataset.authorId = authorId;
-    image.src = state.avatars.has(authorId) ? `/avatars/${authorId}` : defaultAvatar(authorId, name);
+    image.src = state.avatars.get(authorId) ?? defaultAvatar(authorId, name);
     return image;
 }
 
@@ -68,11 +60,11 @@ const isSameAuthor = (message, other) => message.author === other.author && mess
 class Channel {
     constructor(name, { topic }) {
         this.name = name;
-        this.lastId = 0;
+        this.feed = new Feed(name, (answer) => this.update(answer));
         this.messages = [];
         this.loaded = false;
         this.sending = false;
-        this.checkedAt = null;
+        this.checkedAt = null; // time of the last answer of the site
         this.error = null;
         this.newSince = null; // id of the first message under the red "new" line
         this.unread = 0;
@@ -135,14 +127,19 @@ class Channel {
 
     // Messages
 
-    update({ messages, checked_at, error }) {
-        this.checkedAt = checked_at;
+    // `answer` comes from Feed.
+    update({ messages, username, error = null }) {
         this.error = error;
+        if (error !== null) {
+            this.updateStatus();
+            return;
+        }
+        this.checkedAt = Date.now();
+        state.username = username?.toLowerCase() ?? null;
         const added = [];
         // A deletion can change the group and the day line of the messages around it: draw the list again.
         let redraw = false;
         for (const message of messages) {
-            this.lastId = Math.max(this.lastId, message.id);
             if (message.source === "DELETION") {
                 const id = Number.parseInt(message.content, 10);
                 const isOther = (other) => other.id !== id;
@@ -155,8 +152,8 @@ class Channel {
             added.push(message);
         }
 
-        const first = !this.loaded && checked_at !== null;
-        if (first) this.loaded = true;
+        const first = !this.loaded;
+        this.loaded = true;
         const seen = document.hasFocus() && this.stuck && this.onScreen;
         if (added.length && !first && !seen) {
             if (this.unread === 0) {
@@ -174,6 +171,12 @@ class Channel {
         this.stick();
         this.updateUnread();
         this.updateStatus();
+
+        // The latest messages are the ones on screen: their previews first.
+        for (const message of added.reverse()) {
+            if (!isSystem(message)) avatars.want(message.author_id);
+            for (const url of message.embeds) (message.forum || isRobot(message) ? forumPreviews : previews).want(url);
+        }
     }
 
     render() {
@@ -252,9 +255,9 @@ class Channel {
         slot.replaceChildren(renderEmbed(url, state.embeds.get(url), avatarFor));
     }
 
-    updateEmbeds(urls) {
+    updateEmbed(url) {
         for (const slot of this.list.querySelectorAll(".embed-slot:empty")) {
-            if (!urls.has(slot.dataset.url)) continue;
+            if (slot.dataset.url !== url) continue;
             const node = slot.closest(".message");
             const message = this.messages.find((other) => other.id === Number(node.dataset.id));
             // The preview of a post takes the place of the text.
@@ -264,16 +267,8 @@ class Channel {
         this.stick();
     }
 
-    updateAvatars(ids) {
-        for (const image of this.list.querySelectorAll("img[data-author-id]")) {
-            const id = Number(image.dataset.authorId);
-            if (ids.has(id)) image.src = `/avatars/${id}`;
-        }
-    }
-
-    setFake(isFake) {
-        this.isFake = isFake;
-        if (isFake) this.input.placeholder = `Essayer un message dans #${this.name} : rien n'est envoyé au site`;
+    updateAvatar(authorId) {
+        for (const image of this.list.querySelectorAll(`img[data-author-id="${authorId}"]`)) image.src = state.avatars.get(authorId);
     }
 
     updateStatus() {
@@ -281,10 +276,8 @@ class Channel {
         this.status.title = this.error ?? "";
         if (this.error !== null) {
             this.status.textContent = "Planète Casio injoignable";
-        } else if (this.isFake) {
-            this.status.textContent = "Messages de démonstration";
         } else if (this.checkedAt !== null) {
-            this.status.textContent = `Mis à jour il y a ${Math.max(0, Math.round(Date.now() / 1000 - this.checkedAt))} s`;
+            this.status.textContent = `Mis à jour il y a ${Math.round((Date.now() - this.checkedAt) / 1000)} s`;
         }
         updateTabs();
     }
@@ -332,7 +325,7 @@ class Channel {
         });
         const smileys = Object.entries(SMILEYS).map(([file, code]) => {
             const image = element("img");
-            image.src = `/smileys/${file}.gif`;
+            image.src = asset(`smileys/${file}.gif`);
             image.alt = code;
             image.loading = "lazy";
             return [code, image];
@@ -414,7 +407,7 @@ class Channel {
         }
         this.input.style.height = "auto";
         this.input.style.height = `${this.input.scrollHeight}px`;
-        const left = state.maxLength - sentLength(this.input.value);
+        const left = MAX_MESSAGE_LENGTH - sentLength(this.input.value);
         this.counter.hidden = left > COUNTER_FROM;
         this.counter.textContent = left;
         this.counter.classList.toggle("is-over", left < 0);
@@ -430,27 +423,24 @@ class Channel {
     async send() {
         let text = this.input.value.trim();
         if ((!text && !this.attachments.items.length) || this.sending) return;
-        if (sentLength(text) > state.maxLength) {
-            this.setNotice(`Message trop long : ${sentLength(text)} caractères, ${state.maxLength} au maximum.`);
+        if (sentLength(text) > MAX_MESSAGE_LENGTH) {
+            this.setNotice(`Message trop long : ${sentLength(text)} caractères, ${MAX_MESSAGE_LENGTH} au maximum.`);
             return;
         }
-        if (!state.canPost) {
-            this.setNotice("Lecture seule : server.py a été lancé sans --allow-post.");
+        if (!state.username) {
+            this.setNotice("Il faut être connecté à Planète Casio pour envoyer un message. Connectez-vous dans un autre onglet, puis réessayez.");
             return;
         }
         this.sending = true;
         this.input.readOnly = true;
         try {
             text = [text, ...(await this.attachments.upload())].filter(Boolean).join(" ");
-            if (sentLength(text) > state.maxLength) throw new Error(`avec les liens des fichiers, ${sentLength(text)} caractères, ${state.maxLength} au maximum`);
-            const response = await fetch("/api/post", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ channel: this.name, message: text }) });
-            const { error } = await response.json();
-            if (error) throw new Error(error);
+            if (sentLength(text) > MAX_MESSAGE_LENGTH) throw new Error(`avec les liens des fichiers, ${sentLength(text)} caractères, ${MAX_MESSAGE_LENGTH} au maximum`);
+            this.stuck = true;
+            await this.feed.post(text);
             this.input.value = "";
             this.attachments.clear();
             this.updateComposer();
-            this.stuck = true;
-            await refresh();
         } catch (error) {
             console.error(error);
             this.setNotice(`Message non envoyé : ${error.message}`);
@@ -462,20 +452,41 @@ class Channel {
     }
 }
 
-const channels = Object.entries(CHANNELS).map(([name, options]) => new Channel(name, options));
-document.querySelector(".channels").append(...channels.map((channel) => channel.root));
+let channels = [];
+let currentChannel = null;
+
+// Previews and avatars, in the background. The posts of the forum come from planet-casio.com, one at a time.
+
+function showPreview(url, preview) {
+    state.embeds.set(url, preview);
+    if (preview.kind === "forum" && preview.author_id) avatars.want(preview.author_id);
+    channels.forEach((channel) => channel.updateEmbed(url));
+}
+
+const previews = new Previews(makePreview, 4, showPreview);
+const forumPreviews = new Previews(forumPreview, 1, showPreview);
+const avatars = new Avatars((authorId, url) => {
+    state.avatars.set(authorId, url);
+    channels.forEach((channel) => channel.updateAvatar(authorId));
+});
 
 // Tabs of the narrow screens
 
-const tabStatus = element("div", "channel-header-status");
-const tabs = channels.map((channel) => {
-    const badge = element("span", "channel-tab-badge");
-    const button = element("button", "channel-tab", icon("hash"), channel.name, badge);
-    button.type = "button";
-    button.addEventListener("click", () => showChannel(channel));
-    return { channel, button, badge };
-});
-document.querySelector(".channel-tabs").append(...tabs.map(({ button }) => button), tabStatus);
+const isNarrow = matchMedia("(max-width: 760px)"); // same width as in base.css and header.css
+let tabs = [];
+let tabStatus = null;
+
+function createTabs() {
+    tabs = channels.map((channel) => {
+        const badge = element("span", "channel-tab-badge");
+        const button = element("button", "channel-tab", icon("hash"), channel.name, badge);
+        button.type = "button";
+        button.addEventListener("click", () => showChannel(channel));
+        return { channel, button, badge };
+    });
+    tabStatus = element("div", "channel-header-status");
+    document.querySelector(".channel-tabs").append(...tabs.map(({ button }) => button), tabStatus);
+}
 
 function updateTabs() {
     for (const { channel, button, badge } of tabs) {
@@ -488,9 +499,6 @@ function updateTabs() {
     tabStatus.className = currentChannel.status.className;
 }
 
-const isNarrow = matchMedia("(max-width: 760px)"); // same width as in base.css and header.css
-let currentChannel = channels[0];
-
 function showChannel(current) {
     currentChannel = current;
     for (const channel of channels) {
@@ -502,56 +510,24 @@ function showChannel(current) {
     }
 }
 
-const pageTitle = document.title;
+const PAGE_TITLE = "Shoutbox · Planète Casio";
 function updateTitle() {
     const unread = channels.reduce((total, channel) => total + channel.unread, 0);
-    document.title = unread ? `(${unread}) ${pageTitle}` : pageTitle;
+    document.title = unread ? `(${unread}) ${PAGE_TITLE}` : PAGE_TITLE;
 }
 
-let refreshing = null;
-// One request at a time: two answers for the same `since` would add the messages twice.
-function refresh() {
-    refreshing ??= (async () => {
-        try {
-            const response = await fetch("/api/read?" + new URLSearchParams([...channels.map((channel) => [channel.name, channel.lastId]), ["embeds", state.embedsVersion]]));
-            if (!response.ok) throw new Error(`server.py : HTTP ${response.status}`);
-            const answer = await response.json();
-            state.canPost = answer.can_post;
-            state.maxLength = answer.max_length;
-            const readyAvatars = new Set(answer.avatars.filter((id) => !state.avatars.has(id)));
-            state.avatars = new Set(answer.avatars);
-            const newEmbeds = new Set(Object.keys(answer.embeds.embeds));
-            for (const url of newEmbeds) state.embeds.set(url, answer.embeds.embeds[url]);
-            state.embedsVersion = answer.embeds.version;
-            for (const channel of channels) {
-                state.username = (answer.username ?? answer.channels[channel.name].username)?.toLowerCase() ?? null;
-                channel.setFake(answer.fake);
-                channel.update(answer.channels[channel.name]);
-                if (readyAvatars.size) channel.updateAvatars(readyAvatars);
-                if (newEmbeds.size) channel.updateEmbeds(newEmbeds);
-            }
-        } catch (error) {
-            console.error(error);
-            for (const channel of channels) {
-                channel.error = `${error.message}. server.py est-il lancé ?`;
-                channel.updateStatus();
-            }
-        } finally {
-            refreshing = null;
-        }
-    })();
-    return refreshing;
+// Once page.html has taken the place of the page of the site.
+function startApp() {
+    channels = Object.entries(CHANNELS).map(([name, options]) => new Channel(name, options));
+    document.querySelector(".channels").append(...channels.map((channel) => channel.root));
+    createTabs();
+    showChannel(channels[0]);
+    setUpViewer();
+
+    window.addEventListener("focus", () => channels.forEach((channel) => channel.updateUnread()));
+    // The red line stays while the messages are being read, and goes away on leaving, like Discord.
+    window.addEventListener("blur", () => channels.forEach((channel) => channel.clearNewLine()));
+    isNarrow.addEventListener("change", () => showChannel(currentChannel));
+    setInterval(() => channels.forEach((channel) => channel.updateStatus()), 1000);
+    channels.forEach((channel) => channel.feed.run());
 }
-
-async function loop() {
-    await refresh();
-    setTimeout(loop, REFRESH_MS);
-}
-
-window.addEventListener("focus", () => channels.forEach((channel) => channel.updateUnread()));
-// The red line stays while the messages are being read, and goes away on leaving, like Discord.
-window.addEventListener("blur", () => channels.forEach((channel) => channel.clearNewLine()));
-isNarrow.addEventListener("change", () => showChannel(currentChannel));
-
-showChannel(currentChannel);
-loop();

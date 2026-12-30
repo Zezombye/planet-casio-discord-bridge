@@ -1,18 +1,8 @@
 // The Markdown of Discord, for the text of component embeds. Makes DOM nodes, never HTML text.
 
-import { withDiscordEmojis } from "./content.js";
-
-const SAFE_URL = /^https?:\/\//i;
-
-function element(tag, className, children = []) {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    node.append(...children);
-    return node;
-}
 
 function link(url, children) {
-    const node = element("a", "", children);
+    const node = element("a", "", ...children);
     node.href = url;
     node.target = "_blank";
     node.rel = "noopener noreferrer";
@@ -41,7 +31,7 @@ function timestamp(seconds, style = "f") {
     } else {
         text = new Intl.DateTimeFormat("fr-FR", TIME_STYLES[style] ?? TIME_STYLES.f).format(date);
     }
-    const node = element("time", "markdown-timestamp", [text]);
+    const node = element("time", "markdown-timestamp", text);
     node.dateTime = date.toISOString();
     return node;
 }
@@ -49,23 +39,23 @@ function timestamp(seconds, style = "f") {
 // In order of preference where two of them start at the same place.
 const INLINE = [
     [/\\([^\w\s])/, (match) => [match[1]]],
-    [/(`+)([^`](?:.*?[^`])?)\1(?!`)/s, (match) => [element("code", "", [match[2].trim() || match[2]])]],
+    [/(`+)([^`](?:.*?[^`])?)\1(?!`)/s, (match) => [element("code", "", match[2].trim() || match[2])]],
     [/<t:(-?\d{1,14})(?::([tTdDfFR]))?>/, (match) => [timestamp(Number(match[1]), match[2])]],
     [/<a?:\w+:\d+>/, (match) => withDiscordEmojis(match[0])],
     [/\[((?:[^[\]\\]|\\.)+)\]\(<?(https?:\/\/[^\s)>]+)>?(?:\s+"[^"]*")?\)/, (match) => [link(match[2], inline(match[1]))]],
     [/<(https?:\/\/[^\s>]+)>/, (match) => [link(match[1], [match[1]])]],
     [/https?:\/\/[^\s<]*[^\s<.,:;"')\]]/, (match) => [link(match[0], [match[0]])]],
-    [/\*\*\*(.+?)\*\*\*(?!\*)/s, (match) => [element("b", "", [element("i", "", inline(match[1]))])]],
-    [/\*\*(.+?)\*\*(?!\*)/s, (match) => [element("b", "", inline(match[1]))]],
-    [/__(.+?)__(?!_)/s, (match) => [element("u", "", inline(match[1]))]],
-    [/\*(?!\s)((?:[^*]|\*\*)+?)(?<!\s)\*(?!\*)/s, (match) => [element("i", "", inline(match[1]))]],
-    [/\b_((?:[^_]|__)+?)_\b/s, (match) => [element("i", "", inline(match[1]))]],
-    [/~~(.+?)~~/s, (match) => [element("s", "", inline(match[1]))]],
+    [/\*\*\*(.+?)\*\*\*(?!\*)/s, (match) => [element("b", "", element("i", "", ...inline(match[1])))]],
+    [/\*\*(.+?)\*\*(?!\*)/s, (match) => [element("b", "", ...inline(match[1]))]],
+    [/__(.+?)__(?!_)/s, (match) => [element("u", "", ...inline(match[1]))]],
+    [/\*(?!\s)((?:[^*]|\*\*)+?)(?<!\s)\*(?!\*)/s, (match) => [element("i", "", ...inline(match[1]))]],
+    [/\b_((?:[^_]|__)+?)_\b/s, (match) => [element("i", "", ...inline(match[1]))]],
+    [/~~(.+?)~~/s, (match) => [element("s", "", ...inline(match[1]))]],
     [/\|\|(.+?)\|\|/s, (match) => [spoiler(inline(match[1]))]],
 ];
 
 function spoiler(children) {
-    const node = element("span", "spoiler", children);
+    const node = element("span", "spoiler", ...children);
     node.tabIndex = 0;
     node.role = "button";
     node.addEventListener("click", (event) => {
@@ -96,7 +86,7 @@ const HEADING = /^(#{1,3})\s+(.+)$/;
 const SUBTEXT = /^-#\s+(.+)$/;
 const LIST_ITEM = /^(\s*)([-*]|\d+\.)\s+(.*)$/;
 
-export function renderMarkdown(target, text) {
+function renderMarkdown(target, text) {
     const lines = text.replace(/\r\n?/g, "\n").split("\n");
     let paragraph = [];
     // Blocks have margins of their own: a line break only shows between two lines of text.
@@ -117,15 +107,15 @@ export function renderMarkdown(target, text) {
             if (end > 0) {
                 const last = lines[end].trimEnd().slice(0, -3);
                 const code = [...lines.slice(i + 1, end), ...(last ? [last] : [])].join("\n");
-                block(element("pre", "", [element("code", "", [code])]));
+                block(element("pre", "", element("code", "", code)));
                 i = end;
                 continue;
             }
         }
         if ((match = HEADING.exec(line))) {
-            block(element(`h${match[1].length}`, "", inline(match[2])));
+            block(element(`h${match[1].length}`, "", ...inline(match[2])));
         } else if ((match = SUBTEXT.exec(line))) {
-            block(element("small", "subtext", inline(match[1])));
+            block(element("small", "subtext", ...inline(match[1])));
         } else if (line.startsWith(">>> ")) {
             const quote = element("blockquote");
             renderMarkdown(quote, [line.slice(4), ...lines.slice(i + 1)].join("\n"));
@@ -143,7 +133,7 @@ export function renderMarkdown(target, text) {
             const list = element(isOrdered ? "ol" : "ul");
             if (isOrdered) list.start = Number.parseInt(match[2], 10);
             for (; (match = LIST_ITEM.exec(lines[i] ?? "")) && /\d/.test(match[2]) === isOrdered; i++) {
-                const item = element("li", "", inline(match[3]));
+                const item = element("li", "", ...inline(match[3]));
                 if (match[1].length >= 2) item.classList.add("is-nested");
                 list.append(item);
             }
