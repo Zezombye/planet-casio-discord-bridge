@@ -1,6 +1,6 @@
 # planet-casio-discord-bridge
 
-A Discord-like client for the [Planète Casio](https://www.planet-casio.com) shoutbox: the channels `hs` and `projets`, side by side.
+A Discord-like client for the [Planète Casio](https://www.planet-casio.com) shoutbox: the channels `hs` and `projets`, side by side. Written by Claude.
 
 ## Run
 
