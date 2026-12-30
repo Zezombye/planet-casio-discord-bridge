@@ -1,0 +1,111 @@
+/* Fonts, reset and page layout. The variables are in tokens.css. */
+
+@font-face { font-family: "Noto Sans"; font-weight: 400; font-style: normal; font-display: swap; src: url("../fonts/noto-sans-400.woff2") format("woff2"); }
+@font-face { font-family: "Noto Sans"; font-weight: 400; font-style: italic; font-display: swap; src: url("../fonts/noto-sans-400-italic.woff2") format("woff2"); }
+@font-face { font-family: "Noto Sans"; font-weight: 500; font-style: normal; font-display: swap; src: url("../fonts/noto-sans-500.woff2") format("woff2"); }
+@font-face { font-family: "Noto Sans"; font-weight: 600; font-style: normal; font-display: swap; src: url("../fonts/noto-sans-600.woff2") format("woff2"); }
+@font-face { font-family: "Noto Sans"; font-weight: 700; font-style: normal; font-display: swap; src: url("../fonts/noto-sans-700.woff2") format("woff2"); }
+@font-face { font-family: "Noto Sans"; font-weight: 700; font-style: italic; font-display: swap; src: url("../fonts/noto-sans-700-italic.woff2") format("woff2"); }
+
+/* Instead of Discord's fonts. Whitney has to be installed on the computer: without it, Noto Sans is used. */
+:root {
+    --font-primary: "Whitney", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --font-display: "Whitney", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --font-headline: "ABC Ginto Nord", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --font-code: Consolas, monospace;
+}
+
+/* Reduce the contrast on the text */
+:root {
+    --text-default: rgb(223, 223, 223) !important;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+body, h1, h2, h3, p, ol, ul, pre, blockquote {
+    margin: 0;
+    padding: 0;
+}
+
+ol, ul {
+    list-style: none;
+}
+
+button, textarea {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+/* The "15px" of Discord's font size setting: it scales the rem, and what is in px stays. */
+html {
+    font-size: 93.75%;
+    color-scheme: dark;
+}
+
+body {
+    overflow: hidden;
+    background: var(--background-base-lower);
+    color: var(--text-default);
+    font-family: var(--font-primary);
+    font-size: 16px;
+    line-height: 1;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+#app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+}
+
+.channels {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    flex: 1 1 0;
+    min-height: 0;
+}
+
+.channel + .channel {
+    border-left: 1px solid var(--border-subtle);
+}
+
+/* Too narrow for two columns: one channel at a time, chosen with the tabs (header.css). The others are hidden but keep their size, and so their scroll position. */
+@media (max-width: 760px) {
+    .channels {
+        grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    }
+
+    .channel {
+        grid-area: 1 / 1;
+
+        &:not(.is-current) {
+            visibility: hidden;
+        }
+    }
+
+    .channel + .channel {
+        border-left: 0;
+    }
+}

@@ -1,0 +1,153 @@
+/* Channel header bar, on top of each channel: # name • topic ... status */
+
+.channel-header {
+    position: relative;
+    z-index: 2;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: var(--custom-channel-header-height);
+    padding: 8px;
+    padding-inline-start: var(--custom-message-margin-horizontal);
+    background: var(--background-base-lower);
+    border-bottom: 1px solid var(--border-subtle);
+    color: var(--text-default);
+    font-family: var(--font-primary);
+    cursor: default;
+}
+
+.channel-header-icon {
+    flex: 0 0 auto;
+    display: block;
+    width: var(--chat-input-icon-size);
+    height: var(--chat-input-icon-size);
+    margin-inline: -1px calc(var(--custom-message-margin-horizontal) / 2 + 1px);
+    color: var(--channel-icon);
+}
+
+.channel-header-name {
+    flex: 0 0 auto;
+    margin-block: 0;
+    margin-inline: 0 8px;
+    overflow: hidden;
+    color: var(--text-strong);
+    font-size: 16px;
+    font-weight: var(--font-weight-medium);
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+/* Small dot between the name and the topic. */
+.channel-header-divider {
+    flex: 0 0 auto;
+    width: 4px;
+    height: 4px;
+    margin: 0 4px;
+    border-radius: 50%;
+    background: var(--background-mod-strong);
+
+    &:has(+ .channel-header-topic:empty) {
+        visibility: hidden;
+    }
+}
+
+.channel-header-topic {
+    flex: 1 1 0;
+    min-width: 0;
+    /* With the divider's own margin: same distance to the dot as the name has. */
+    margin-inline-start: 8px;
+    overflow: hidden;
+    color: var(--text-subtle);
+    font-size: 14px;
+    font-weight: var(--font-weight-medium);
+    line-height: 18px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Not in Discord: refresh state of the channel, placed where Discord has its toolbar. */
+.channel-header-status {
+    flex: 0 0 auto;
+    margin-inline-start: auto;
+    padding-inline: var(--space-xs);
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: var(--font-weight-normal);
+    font-variant-numeric: tabular-nums;
+    line-height: 16px;
+    white-space: nowrap;
+
+    &.is-error {
+        color: var(--text-feedback-critical);
+        font-weight: var(--font-weight-medium);
+    }
+}
+
+
+/* Tabs, instead of the headers when there is only room for one channel (same width as in base.css). Look of the channels in Discord's sidebar. */
+
+.channel-tabs {
+    display: none;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: var(--space-4);
+    height: var(--custom-channel-header-height);
+    padding-inline: var(--space-8);
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--background-base-lower);
+}
+
+.channel-tab {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding-inline: var(--space-8);
+    border-radius: var(--radius-sm);
+    color: var(--interactive-text-default);
+    font-size: 16px;
+    font-weight: var(--font-weight-medium);
+    line-height: 1.25;
+    white-space: nowrap;
+
+    svg {
+        width: var(--chat-input-icon-size);
+        height: var(--chat-input-icon-size);
+        color: var(--channel-icon);
+    }
+
+    &:hover {
+        background: var(--interactive-background-hover);
+        color: var(--interactive-text-hover);
+    }
+
+    &[aria-current="true"] {
+        background: var(--interactive-background-selected);
+        color: var(--interactive-text-active);
+    }
+}
+
+.channel-tab-badge {
+    min-width: 16px;
+    padding-inline: 4px;
+    border-radius: 8px;
+    background: var(--background-feedback-notification);
+    color: var(--white);
+    font-size: 12px;
+    font-weight: var(--font-weight-bold);
+    line-height: 16px;
+    text-align: center;
+}
+
+@media (max-width: 760px) {
+    .channel-tabs {
+        display: flex;
+    }
+
+    .channel-header {
+        display: none;
+    }
+}

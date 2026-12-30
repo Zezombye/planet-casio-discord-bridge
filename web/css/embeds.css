@@ -1,0 +1,1034 @@
+/*
+ * What is under the text of a message: previews of links, media, files.
+ * Values come from Discord's own stylesheets. Custom properties are defined in tokens.css, except those that the app sets inline:
+ *   --embed-color    colour of the left bar of a card
+ *   --card-width     width that the text of a card with a picture or a video must not exceed: that of the media + 32px
+ * The app also shrinks media to Discord's limits (400x300 in a card) through their width and height attributes, which reserve their room before they load.
+ * The limits written here are for media of unknown size.
+ */
+
+.message-accessories {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.25rem;
+    min-width: 0;
+    padding-block: 0.125rem;
+
+    &:empty,
+    &:not(:has(> :not(:empty))) {
+        display: none;
+    }
+}
+
+/* Place of a preview, empty until it arrives. */
+.embed-slot {
+    min-width: 0;
+
+    &:empty {
+        display: none;
+    }
+}
+
+
+/* ---------- Card ---------- */
+
+.embed {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    box-sizing: border-box;
+    width: fit-content;
+    /* 516px, and the borders. */
+    max-width: min(521px, 100%);
+    padding-block: 0.125rem 1rem;
+    padding-inline: 0.75rem 1rem;
+    border: 1px solid var(--border-subtle);
+    border-inline-start: 4px solid var(--embed-color, var(--border-normal));
+    border-radius: 4px;
+    background: var(--background-surface-high);
+    color: var(--text-default);
+    font-size: 1rem;
+    line-height: var(--chat-markup-line-height);
+    overflow-wrap: anywhere;
+    text-align: start;
+
+    > * {
+        grid-column: 1 / -1;
+        min-width: 0;
+    }
+
+    /* The text wraps at the width of the media. */
+    &:has(> .embed-image, > .embed-video, > .embed-player) {
+        max-width: min(var(--card-width, 432px), 100%);
+    }
+
+    &:has(> .embed-gallery) {
+        max-width: min(520px, 100%);
+    }
+
+    &.has-thumbnail {
+        grid-template-columns: minmax(0, 1fr) min-content;
+
+        > :is(.embed-provider, .embed-author, .embed-title, .embed-description) {
+            grid-column: 1;
+        }
+    }
+}
+
+.embed-provider,
+.embed-author,
+.embed-title,
+.embed-description,
+.embed-footer {
+    margin-top: 8px;
+    unicode-bidi: plaintext;
+}
+
+.embed-provider {
+    font-size: 12px;
+    font-weight: var(--font-weight-normal);
+    line-height: 1.3333333333333333;
+
+    a {
+        color: var(--interactive-text-default);
+        text-decoration: none;
+
+        &:hover {
+            color: var(--interactive-text-hover);
+            text-decoration: underline;
+        }
+    }
+}
+
+.embed-author {
+    display: flex;
+    align-items: center;
+}
+
+.embed-author-icon {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin-inline-end: 8px;
+    border-radius: 50%;
+    object-fit: contain;
+}
+
+.embed-author-name {
+    min-width: 0;
+    color: var(--text-strong);
+    font-size: 0.875rem;
+    font-weight: var(--font-weight-semibold);
+    text-decoration: none;
+
+    &[href]:hover {
+        text-decoration: underline;
+    }
+}
+
+.embed-title {
+    justify-self: start;
+    color: var(--text-strong);
+    font-size: 1rem;
+    font-weight: var(--font-weight-semibold);
+    text-decoration: none;
+
+    &[href] {
+        color: var(--text-link);
+    }
+
+    &[href]:hover {
+        text-decoration: underline;
+    }
+}
+
+.embed-description {
+    font-size: 14px;
+    font-weight: var(--font-weight-normal);
+    line-height: 1.2857142857142858;
+    white-space: pre-line;
+}
+
+.embed-footer {
+    display: flex;
+    align-items: center;
+    font-size: 12px;
+    font-weight: var(--font-weight-medium);
+    line-height: 1.3333333333333333;
+}
+
+.embed-footer-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin-inline-end: 8px;
+    border-radius: 50%;
+    object-fit: contain;
+}
+
+.embed-footer-text {
+    min-width: 0;
+}
+
+.embed-footer-time {
+    flex: none;
+
+    .embed-footer-text + &::before {
+        content: "•";
+        margin: 0 4px;
+    }
+}
+
+.embed-thumbnail {
+    display: block;
+    grid-row: 1 / 8;
+    justify-self: end;
+    max-width: 80px;
+    height: auto;
+    max-height: 80px;
+    margin-block: 8px 0;
+    margin-inline-start: 16px;
+    border-radius: 4px;
+
+    .embed > & {
+        grid-column: 2;
+    }
+}
+
+
+/* ---------- Text of the cards ---------- */
+
+/* What chat.css has not, as messages have no headings nor lists. */
+.message-accessories .markup {
+    > :first-child {
+        margin-top: 0;
+    }
+
+    > :last-child:not(h1, h2, h3) {
+        margin-bottom: 0;
+    }
+
+    p {
+        margin: 0;
+
+        + p {
+            margin-top: 1lh;
+        }
+    }
+
+    h1,
+    h2,
+    h3 {
+        margin: 16px 0 8px;
+        color: var(--text-strong);
+        font-family: var(--font-primary);
+        font-weight: var(--font-weight-semibold);
+        line-height: 1.375em;
+    }
+
+    h1 {
+        font-size: 1.5rem;
+    }
+
+    h2 {
+        font-size: 1.25rem;
+    }
+
+    h3 {
+        font-size: 1rem;
+    }
+
+    .subtext {
+        display: block;
+        color: var(--text-subtle);
+        font-size: 0.875rem;
+        line-height: 1.20313rem;
+    }
+
+    ul,
+    ol {
+        margin-block: 4px 0;
+        margin-inline: 16px 0;
+        padding: 0;
+        list-style-position: outside;
+    }
+
+    ul {
+        list-style-type: disc;
+    }
+
+    /* Room for two characters: "1.". */
+    ol {
+        margin-inline-start: 1.6em;
+        list-style-type: decimal;
+    }
+
+    li {
+        margin-bottom: 4px;
+        white-space: break-spaces;
+
+        &.is-nested {
+            margin-inline-start: 16px;
+            list-style-type: circle;
+        }
+    }
+
+    :is(ul, ol) ul {
+        list-style-type: circle;
+    }
+
+    blockquote,
+    pre {
+        max-width: 100%;
+    }
+}
+
+.embed .emoji.is-discord {
+    width: 18px;
+    height: 18px;
+
+    :is(h1, h2, h3) > & {
+        width: 1.375em;
+        height: 1.375em;
+    }
+}
+
+/* Text. A click adds .is-revealed. */
+.spoiler {
+    border-radius: var(--radius-xs);
+    background-color: var(--background-mod-subtle);
+    box-decoration-break: clone;
+    transition: background-color 0.2s ease;
+
+    &:not(.is-revealed) {
+        background-color: var(--spoiler-hidden-background);
+        color: transparent;
+        cursor: pointer;
+        user-select: none;
+
+        &:hover {
+            background-color: var(--spoiler-hidden-background-hover);
+        }
+
+        > * {
+            opacity: 0;
+            pointer-events: none;
+        }
+    }
+}
+
+
+/* ---------- Pictures and videos ---------- */
+
+/* Blurred picture, video or card. A click removes the class. The blur must not spill over what is around. */
+.is-spoiler {
+    clip-path: inset(0 round 8px);
+    filter: blur(var(--custom-embed-spoiler-blur-radius));
+    cursor: pointer;
+    user-select: none;
+}
+
+.embed-image {
+    display: block;
+    justify-self: start;
+    width: fit-content;
+    max-width: 100%;
+    border-radius: 4px;
+    overflow: hidden;
+
+    img {
+        display: block;
+        max-width: min(400px, 100%);
+        height: auto;
+        max-height: 300px;
+    }
+}
+
+.embed-video {
+    display: block;
+    justify-self: start;
+    min-width: 150px;
+    max-width: min(400px, 100%);
+    height: auto;
+    min-height: 144px;
+    max-height: 300px;
+    border-radius: 4px;
+    background: var(--background-base-lower);
+    object-fit: contain;
+
+    /* Upright video. */
+    .embed.is-tall > & {
+        max-height: 450px;
+    }
+
+    /* Animated picture: no controls, and no minimum. */
+    &.is-gif {
+        min-width: 0;
+        min-height: 0;
+    }
+}
+
+/* Link straight to a picture or a video: the limits of Discord's attachments. */
+.is-bare {
+    &.embed-video,
+    &.embed-image img {
+        max-width: min(550px, 100%);
+        max-height: 350px;
+    }
+
+    &.is-gif {
+        max-width: min(400px, 100%);
+        max-height: 300px;
+    }
+}
+
+.embed > :is(.embed-image, .embed-video, .embed-player, .embed-gallery) {
+    margin-top: 16px;
+}
+
+.embed-audio {
+    display: block;
+    width: 432px;
+    max-width: 100%;
+}
+
+
+/* ---------- Video sites ---------- */
+
+.embed-player {
+    position: relative;
+    justify-self: start;
+    width: 400px;
+    min-width: 150px;
+    max-width: 100%;
+    min-height: 144px;
+    border-radius: 4px;
+    background: var(--background-base-lower);
+    overflow: hidden;
+    /* The app sets the width and the ratio. */
+    aspect-ratio: 16 / 9;
+
+    > iframe {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+    }
+}
+
+.embed-player-poster {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    object-fit: cover;
+}
+
+/* Discord has both icons in one dark pill, in the middle of the poster. Here each one draws its half. */
+.embed-player-play,
+.embed-player-open {
+    position: absolute;
+    top: calc(50% - 24px);
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    height: 48px;
+    border: 0;
+    background: var(--opacity-black-60);
+    color: var(--white);
+    cursor: pointer;
+
+    svg {
+        display: block;
+        flex: none;
+        width: 24px;
+        height: 24px;
+        opacity: 0.6;
+        transition: opacity 0.25s;
+    }
+
+    &:hover svg {
+        opacity: 1;
+    }
+
+    &:active svg {
+        transform: translateY(1px);
+    }
+}
+
+.embed-player-play {
+    left: calc(50% - 39px);
+    width: 36px;
+    padding: 0 0 0 12px;
+    border-radius: 24px 0 0 24px;
+
+    svg {
+        margin-inline: 1px -1px;
+    }
+
+    &:last-child {
+        left: calc(50% - 24px);
+        width: 48px;
+        border-radius: 24px;
+    }
+}
+
+.embed-player-open {
+    left: calc(50% - 3px);
+    width: 42px;
+    padding: 0 12px 0 0;
+    border-radius: 0 24px 24px 0;
+
+    svg {
+        margin-inline: 2px 4px;
+    }
+}
+
+/* Music sites. The height depends on the site and on what is played: the app sets it. */
+.embed-frame {
+    display: block;
+    width: 100%;
+    min-width: min(300px, 100%);
+    max-width: 400px;
+    border: 0;
+}
+
+/* A page that has not the colour scheme of its frame gets an opaque white background, seen around rounded corners. */
+.embed-player > iframe,
+.embed-frame {
+    color-scheme: normal;
+}
+
+
+/* ---------- Gallery ---------- */
+
+/* Six columns: a picture takes 2 (three per row), 3 (two per row) or 6. The pictures that do not make a full row of three come first, larger. */
+.embed-gallery {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 4px;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 550px;
+    border-radius: 8px;
+    overflow: hidden;
+
+    > * {
+        grid-column: span 2;
+        justify-self: stretch;
+        box-sizing: border-box;
+        width: auto;
+        min-width: 0;
+        max-width: none;
+        min-height: 0;
+        max-height: none;
+        margin: 0;
+        border-radius: 2px;
+        aspect-ratio: 1;
+    }
+
+    > .embed-image img,
+    > .embed-video {
+        width: 100%;
+        max-width: none;
+        height: 100%;
+        max-height: none;
+        object-fit: cover;
+    }
+
+    &:is([data-count="7"], [data-count="10"]) > :first-child {
+        grid-column: span 6;
+        max-height: 280px;
+        aspect-ratio: auto;
+    }
+
+    &:is([data-count="2"], [data-count="5"], [data-count="8"]) > :nth-child(-n + 2) {
+        grid-column: span 3;
+        max-height: 280px;
+        aspect-ratio: auto;
+    }
+
+    /* One on the left, two on the right. */
+    &[data-count="3"] {
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        max-height: 350px;
+
+        > * {
+            aspect-ratio: auto;
+        }
+
+        > :first-child {
+            grid-column: span 4;
+            grid-row: span 2;
+        }
+    }
+
+    &[data-count="4"] {
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        max-height: 350px;
+
+        > * {
+            grid-column: span 3;
+            aspect-ratio: auto;
+        }
+    }
+
+    /* Only in component embeds. */
+    &[data-count="1"] {
+        display: block;
+        width: fit-content;
+        max-width: 100%;
+
+        > .embed-image {
+            width: fit-content;
+            max-width: 100%;
+            aspect-ratio: auto;
+        }
+
+        > .embed-image img,
+        > .embed-video {
+            width: auto;
+            max-width: 100%;
+            height: auto;
+            max-height: 350px;
+            aspect-ratio: auto;
+            object-fit: contain;
+        }
+    }
+}
+
+
+/* ---------- File ---------- */
+
+.file-card {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: 432px;
+    max-width: 100%;
+    padding: 16px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    background-color: var(--background-surface-high);
+    box-shadow: var(--shadow-low);
+}
+
+.file-card-icon {
+    flex-shrink: 0;
+    width: 30px;
+    height: 40px;
+    margin-inline-end: 8px;
+    color: var(--interactive-icon-default);
+}
+
+.file-card-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.file-card-name {
+    display: block;
+    color: var(--text-link);
+    font-size: 1rem;
+    line-height: 1.25;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+.file-card-size {
+    display: block;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: var(--font-weight-normal);
+    line-height: 1.3333333333333333;
+}
+
+
+/* ---------- Component embed ---------- */
+
+.embed.is-components {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-8);
+    max-width: min(600px, 100%);
+    padding: var(--space-16);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+
+    /* Let the menu out. */
+    &:has(.component-menu[open]) {
+        overflow: visible;
+    }
+
+    /* Transparent when the site gives no colour. */
+    &::before {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        width: 4px;
+        border-radius: 7px 0 0 7px;
+        background-color: var(--embed-color, transparent);
+    }
+
+    .embed-gallery {
+        margin-top: 0;
+
+        &:not([data-count="1"]) {
+            max-width: 600px;
+        }
+    }
+}
+
+.component-text {
+    overflow-wrap: anywhere;
+}
+
+.component-section {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-12);
+}
+
+.component-section-content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+}
+
+.component-thumbnail {
+    display: block;
+    flex: none;
+    width: 85px;
+    height: 85px;
+    border-radius: var(--radius-sm);
+    object-fit: cover;
+}
+
+.component-separator {
+    align-self: stretch;
+    height: 0;
+    margin: 0;
+    border: 0;
+    border-bottom: 1px solid var(--background-mod-strong);
+
+    &.is-large {
+        margin-block: var(--space-8);
+    }
+
+    &.is-invisible {
+        border-bottom: 0;
+    }
+}
+
+.component-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-8);
+}
+
+.component-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
+    box-sizing: border-box;
+    min-width: 60px;
+    max-width: 100%;
+    min-height: 32px;
+    padding: calc(var(--space-4) - 1px) calc(var(--space-12) - 1px);
+    border: 1px solid var(--control-secondary-border-default);
+    border-radius: var(--radius-sm);
+    background-color: var(--control-secondary-background-default);
+    color: var(--control-secondary-text-default);
+    font-size: 14px;
+    font-weight: var(--font-weight-medium);
+    line-height: 1.2857142857142858;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 50ms ease-in, color 50ms ease-in, border-color 50ms ease-in;
+
+    .component-section > & {
+        max-width: calc(50% - var(--space-12));
+    }
+
+    &:hover {
+        border-color: var(--control-secondary-border-hover);
+        background-color: var(--control-secondary-background-hover);
+        color: var(--control-secondary-text-hover);
+        transition: background-color 0.15s ease-out, color 0.15s ease-out, border-color 0.15s ease-out;
+    }
+
+    &:active {
+        border-color: var(--control-secondary-border-active);
+        background-color: var(--control-secondary-background-active);
+        color: var(--control-secondary-text-active);
+    }
+
+    &.is-disabled {
+        opacity: 0.5;
+        pointer-events: none;
+    }
+
+    svg,
+    .emoji {
+        flex: none;
+        width: 16px;
+        height: 16px;
+    }
+
+    > span {
+        min-width: 0;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        overflow: hidden;
+    }
+}
+
+/* The group of a collapsible component. With the gap of the container, 8px on each side of the line under it. */
+.component-collapsibles:not(:last-child) {
+    padding-bottom: var(--space-8);
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.component-collapsible {
+    padding-block: var(--space-8);
+    border-bottom: 1px solid var(--border-subtle);
+
+    &:first-child {
+        padding-top: 0;
+    }
+
+    &:last-child {
+        padding-bottom: 0;
+        border-bottom: 0;
+    }
+}
+
+.component-collapsible-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-8);
+    color: var(--text-strong);
+    font-size: 1rem;
+    font-weight: var(--font-weight-medium);
+    line-height: 1.25;
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+
+    > span {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    svg {
+        flex-shrink: 0;
+        width: 20px;
+        height: 20px;
+        color: var(--interactive-icon-default);
+        transform: rotate(-90deg);
+        transition: transform 0.2s ease-out;
+    }
+
+    details[open] > & svg {
+        transform: none;
+    }
+}
+
+.component-collapsible-description {
+    display: block;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: var(--font-weight-normal);
+    line-height: 1.2857142857142858;
+}
+
+.component-collapsible-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    padding-top: var(--space-8);
+}
+
+/* "..." button, and the menu under it. */
+.component-menu {
+    position: relative;
+    flex: none;
+
+    > summary {
+        width: 32px;
+        min-width: 32px;
+        padding: 0;
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+}
+
+.component-menu-items {
+    position: absolute;
+    top: calc(100% + 4px);
+    inset-inline-start: 0;
+    z-index: 3;
+    box-sizing: border-box;
+    width: max-content;
+    min-width: 188px;
+    max-width: 300px;
+    padding: 8px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    background-color: var(--background-surface-higher);
+    box-shadow: var(--shadow-high);
+
+    /* In a section, the button is on the right side. */
+    .component-section > .component-menu > & {
+        inset-inline: auto 0;
+    }
+}
+
+.component-menu-label {
+    padding: 8px;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: var(--font-weight-medium);
+    line-height: 20px;
+}
+
+.component-menu-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    box-sizing: border-box;
+    min-height: 32px;
+    padding: 8px;
+    border-radius: 4px;
+    color: var(--text-strong);
+    font-size: 14px;
+    font-weight: var(--font-weight-medium);
+    line-height: 1.2857142857142858;
+    text-decoration: none;
+
+    &[href]:hover {
+        background-color: var(--interactive-background-hover);
+    }
+
+    &:not([href]) {
+        opacity: 0.5;
+    }
+
+    > span {
+        min-width: 0;
+    }
+}
+
+.component-menu-description {
+    display: block;
+    margin-top: 2px;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: var(--font-weight-normal);
+    line-height: 1.3333333333333333;
+}
+
+
+/* ---------- Forum post ---------- */
+
+.embed-heading {
+    margin-top: 8px;
+    color: var(--text-strong);
+    font-size: 1.25rem;
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.375em;
+
+    a {
+        color: var(--text-link);
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+}
+
+/* Not a Discord element. The description is long, and is HTML of the forum: spaces count, and there are pictures, tables and spoilers. */
+.embed.is-forum {
+    .embed-description {
+        white-space: break-spaces;
+        /* Long posts scroll. */
+        max-height: 320px;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        scrollbar-color: var(--scrollbar-thin-thumb) var(--scrollbar-thin-track);
+
+        hr {
+            height: 0;
+            margin: 8px 0;
+            border: 0;
+            border-bottom: 1px solid var(--background-mod-strong);
+        }
+
+        table {
+            display: block;
+            width: fit-content;
+            max-width: 100%;
+            border-collapse: collapse;
+            overflow-x: auto;
+        }
+
+        th,
+        td {
+            padding: 4px 8px;
+            border: 1px solid var(--border-normal);
+            text-align: start;
+        }
+
+        th {
+            font-weight: var(--font-weight-semibold);
+        }
+
+        details {
+            margin: 4px 0;
+            padding: 4px 8px;
+            border: 1px solid var(--border-subtle);
+            border-radius: 4px;
+            background: var(--background-mod-subtle);
+
+            &[open] > summary {
+                margin-bottom: 4px;
+            }
+        }
+
+        summary {
+            font-weight: var(--font-weight-medium);
+            cursor: pointer;
+        }
+    }
+}
+
+/* Picture in the text of a preview. */
+.embed-inline-image {
+    max-width: 100%;
+    height: auto;
+    border-radius: 4px;
+    vertical-align: middle;
+}

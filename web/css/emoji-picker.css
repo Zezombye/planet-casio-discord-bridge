@@ -1,0 +1,44 @@
+/* Small popover with the smileys of the site, above the composer. */
+
+.emoji-picker {
+    position: absolute;
+    right: 8px;
+    bottom: calc(100% + 8px);
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(8, 40px);
+    gap: 4px;
+    max-width: calc(100vw - 16px);
+    padding: 8px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    background: var(--background-surface-high);
+    box-shadow: var(--shadow-high);
+}
+
+.emoji-picker-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-xs);
+    font-size: 24px;
+    line-height: 1;
+
+    &:hover, &:focus-visible {
+        background: var(--background-mod-subtle);
+        outline: none;
+    }
+
+    & img {
+        max-width: 36px;
+        max-height: 36px;
+    }
+}
+
+@media (max-width: 400px) {
+    .emoji-picker {
+        grid-template-columns: repeat(6, 40px);
+    }
+}

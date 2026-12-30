@@ -1,0 +1,147 @@
+{
+    "authors": {
+        "Alice": {
+            "author_id": 1,
+            "groupname": "Membre",
+            "groupcss": ""
+        },
+        "Bob": {
+            "author_id": 2,
+            "groupname": "Rédacteur ★",
+            "groupcss": "color: blue;"
+        },
+        "Chloé": {
+            "author_id": 3,
+            "groupname": "Modérateur ★",
+            "groupcss": "color: green;"
+        },
+        "David": {
+            "author_id": 4,
+            "groupname": "Arc-en-ciel",
+            "groupcss": "background: linear-gradient(90deg, #d60270 0% 30%, #9b4f96 50%, #0038a8 70% 100%); background-clip: text; color: transparent;"
+        },
+        "Emma": {
+            "author_id": 5,
+            "groupname": "Membre",
+            "groupcss": ""
+        },
+        "Forge": {
+            "author_id": 21618,
+            "groupname": "Robot",
+            "groupcss": "color: #cf25d0;"
+        },
+        "GLaDOS": {
+            "author_id": 6257,
+            "groupname": "Robot",
+            "groupcss": "color: #cf25d0;"
+        }
+    },
+    "channels": {
+        "hs": [
+            {
+                "author": "Alice",
+                "text": "Un tweet avec une vidéo : https://x.com/colooooors/status/2135285539339121084"
+            },
+            {
+                "author": "Bob",
+                "text": "le premier tweet https://x.com/jack/status/20 lol"
+            },
+            {
+                "author": "Chloé",
+                "text": "Reddit : https://www.reddit.com/r/videos/comments/6rrwyj/that_small_heart_attack/"
+            },
+            {
+                "author": "David",
+                "text": "Instagram : https://www.instagram.com/p/BQ0eAlwhDrw/"
+            },
+            {
+                "author": "Emma",
+                "text": "YouTube : https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+            },
+            {
+                "author": "Alice",
+                "text": "avec un temps de départ : https://youtu.be/jNQXAC9IVRw?t=5"
+            },
+            {
+                "author": "Bob",
+                "text": "Spotify, un morceau et un album : https://open.spotify.com/track/4PTG3Z6ehGkBFwjybzWkR8 https://open.spotify.com/album/6N9PS4QXF1D0OWPk0Sxtb4"
+            },
+            {
+                "author": "Chloé",
+                "text": "https://soundcloud.com/forss/flickermood et https://vimeo.com/76979871"
+            },
+            {
+                "author": "David",
+                "text": "https://tenor.com/view/cat-computer-typing-fast-gif-5368357"
+            },
+            {
+                "author": "Emma",
+                "text": "Un dépôt : https://github.com/python/cpython",
+                "source": "IRC"
+            },
+            {
+                "author": "Alice",
+                "text": "Wikipédia : https://fr.wikipedia.org/wiki/Casio"
+            },
+            {
+                "author": "Bob",
+                "text": "Embed « components » : https://zez.dev/d/ZVNLaxRBEBYvih7iRYIYtRlPho5mZ3dnHwRBE0iExCDJTZZNz0zF7aRnepju2UfC4CPEiGtiIrjGRfDiKfkFHucg-CBgEvXgOT9A9uBJWNmZ3TzIrb-q-r76urr6QjKlxVOxDD61hnuuokkoSzSQFRVrvDSejanpRLLZr8UyqYyWUrVE5mawpXNmbqFeKgmjRi_K5z3bBJdRG_J5tC2kS2dhG-0Ih1MG7g6aMrgJU-g-o_bs9zmY-3DDpMLgrnkt-DKiBp9H4sHXCU-XUJaf7nlcQtCHRqmQQezfXc_SwQUTsRbeDQa5CUhn3JgNdoOBbIE4TsUgMhtLqol0XEun05qqJTPxVEb99iOW0lKqmtSav9DB-Wf98gQYjT2CJguepduEsovhnYeocBipIPUojF8JHTvTTl5tltXmxsI-D31UWkPr6vd93BG97UnJ7fWH1ejwvEV-207aaLwI7jTjJTQGtrd-euWSquFzcVxtQXTLaKA7EqyQ8wov4kdhZxcYaYgCdURfAVy-sTAGJiVomDAGbgVRCVZkxMePI6ue63ABYfX1GQceLLRU99rPoeCXnUJeBNepRKpPwogOQlq8GHE3o5hRACF0TlwzrzMP2pUlwphDHHDbGMpU9qmbb57ipeoo0YGFt6g_e3Hiz_u15foZ5V2Eo-RvsPgMVfCx7BAVf00Fn1_FndhKddjlnoNYi6fgzsRGI3hWGQJhuNRpHBObP9kuPaZZw_MdmUi7RGWBezLqERqv5fycj5cHOWPEEVRngKDsENsE82jT7lXcc3hf9rdLWISxgx2LtmiaFKnB7c16V8L32-_bmdwiXjq8NJ0_Usv5eL56yIiCu9einrXc6_8"
+            },
+            {
+                "author": "Chloé",
+                "text": "Embed Mastodon : https://zez.dev/d/$16jcGxAl7FQ25zClUTofgFbnpVKl1lKOuwND4aMXsumxjDDJmxAwFcwri8dlPHFJSkrPjuRJUHj0GiRXAdtXB7OOdDVN385pTnKV9atTTHVzawiRjbiGubzkqw6bYSSe214JUs3UGS9SnHjxohG6e2QASCfmOcXMtkVXPM4k2Y0KwN3IfUpZtBwoTr6lxXPwB0sU2S1XKUpXupB05y0SNEXg3csyPDvTXwpKeKKajITSkp0xjq94CMG1dr0glwn6Ey43AViq06NRCURx3bZ4DpcDpRzp5JXCA5Lp1sAkXYyvUKFCoGWuej3t5CGPGFbkgzQkylfyYAlONjQ9VxG0lgjKsyuYMeUjKcW3OJpjCKAgJCUCs5NDdeP4yvSZVIWQBhziZe4wS9guta05qaLWfYcSuwmb2YssjPURahj390dyG8d9pci8qldhXDcI0UFKJjUtAtb2oofm1fQ4JCzlfKkXxukCzCSsS3KAuaaywzrp19Nykhd74cEuN1e2iadwJE9p4yz7fYVBdVLMWX52fxZv5gYJl7vRYtwJ8PzxnLNfOvpXtGnQLfojjJ393BCiJ2igHazLrGkaWckjnev8r4dr7g2DLuAd6d9vfA9N0f49DBtltn7iJ578gncTcsE8zUZe1emGGszdkEx8WXbvFZuwV0wl0Z0lsHSkUwN0bEeg3nDIGRg3f735qNRzZYHXmIYGVfnbu3bLt2MSPs9jNjmWB0GSUZtxDzVcfwx2rbxD9HjAMUFgMtrnHiaBT4o08Yet12afsd3RSEkE4GUojaI6kYOl2ppP6mrr5I5IHOQ7f0Oi44MMIfm1VLGIarWhO4Z3hFVt5Xp04Qi7d90dMOPgIAqL4oJMvVnkLXnvItbpEGzf4s0RKF2P4uYLDK7jFbOFdC4pb0fD"
+            },
+            {
+                "author": "David",
+                "text": "Embed meta : https://zez.dev/d/27xnW3661Z4tJZUFqduKMpMztuwACezYshNE7dxSWpSzbU5VatUS_ZTM4uT8ohTl_HSr0qKcLbugwkWpOYmfijMyC4p1M1KL8ldtLSnPLClJLbJKTixK2VZcmpubWFQZn5NYlJ4av2vrgW3KpuZpRhbm2wE"
+            }
+        ],
+        "projets": [
+            {
+                "author": "GLaDOS",
+                "html": "<i><span style=\"color: gray;\">Nouveau message de <a href=\"https://www.planet-casio.com/Fr/compte/voir_profil.php?membre=Farhi\" target=\"_blank\" rel=\"noopener\">Farhi</a> dans le topic <a href=\"https://www.planet-casio.com/Fr/forums/topic19801-1-bridge-discord-pour-la-shoutbox.html#203222\" target=\"_blank\" rel=\"noopener\">Bridge Discord pour la shoutbox</a></span></i>"
+            },
+            {
+                "author": "GLaDOS",
+                "html": "<i><span style=\"color: gray;\">Nouveau message de <a href=\"https://www.planet-casio.com/Fr/compte/voir_profil.php?membre=Prgmprotogen\" target=\"_blank\" rel=\"noopener\">Prgmprotogen</a> dans le topic <a href=\"https://www.planet-casio.com/Fr/forums/topic8833-177-suggestions-remarques-et-ameliorations-pour-planete-casio.html#203223\" target=\"_blank\" rel=\"noopener\">Suggestions, remarques et améliorations pour Planète Casio</a></span></i>"
+            },
+            {
+                "author": "Forge",
+                "html": "<span style=\"color: gray;\"><i><a href=\"https://git.planet-casio.com/redoste\" target=\"_blank\" rel=\"noopener\">redoste</a> a créé un ticket <a href=\"https://git.planet-casio.com/devs/v5shoutbox/issues/13\" target=\"_blank\" rel=\"noopener\">Allow users to beta test the v5 shoutbox from v4</a> dans <a href=\"https://git.planet-casio.com/devs/v5shoutbox\" target=\"_blank\" rel=\"noopener\">v5shoutbox</a></i></span>"
+            },
+            {
+                "author": "GLaDOS",
+                "html": "<i><span style=\"color: gray;\">Nouveau message de <a href=\"https://www.planet-casio.com/Fr/compte/voir_profil.php?membre=Lephenixnoir\" target=\"_blank\" rel=\"noopener\">Lephenixnoir</a> dans le topic <a href=\"https://www.planet-casio.com/Fr/forums/topic15257-8-sbz-project.html#203225\" target=\"_blank\" rel=\"noopener\">SBZ Project</a></span></i>"
+            },
+            {
+                "author": "Emma",
+                "text": "Une image : https://transfer.breizh.pm/ovJ8b3KdRc/Screenshot_20261230_001804.png"
+            },
+            {
+                "author": "Alice",
+                "text": "Une image imgur : https://i.imgur.com/DM3U0C1.png"
+            },
+            {
+                "author": "Bob",
+                "text": "Une vidéo : https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"
+            },
+            {
+                "author": "Chloé",
+                "text": "Une vidéo mkv (que Firefox ne lit pas toujours) : https://fichiers.breizh.pm/Vid%C3%A9os/M%C3%A8mes/Vire%20les%20voitures.mkv"
+            },
+            {
+                "author": "David",
+                "text": "Un autre fichier : https://transfer.breizh.pm/LfH0kj7DDR/shoutbox-test.txt",
+                "source": "IRC"
+            },
+            {
+                "author": "Emma",
+                "text": "Deux images dans un message : https://transfer.breizh.pm/ovJ8b3KdRc/Screenshot_20261230_001804.png https://i.imgur.com/DM3U0C1.png"
+            },
+            {
+                "author": "Alice",
+                "text": "Un lien du forum posté par un membre, sans aperçu : https://www.planet-casio.com/Fr/forums/topic19801-1-bridge-discord-pour-la-shoutbox.html#203211"
+            }
+        ]
+    }
+}

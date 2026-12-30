@@ -1,0 +1,277 @@
+/*
+ * Sending files: "+" button and attachments of the composer, overlay shown while a file is dragged.
+ * Values come from Discord's own stylesheets. Custom properties are defined in tokens.css.
+ */
+
+
+/* ---------- "+" button ---------- */
+
+/* Centered on the first line, whatever the height of the text. */
+.composer-attach-button {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    margin-block: calc((var(--custom-channel-textarea-text-area-height) - 32px) / 2) 0;
+    /* Discord: 10px of padding around the button, then -14px and 10px of margin. */
+    margin-inline: -4px 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--interactive-text-default);
+    cursor: pointer;
+    transition: background-color 0.2s;
+
+    svg {
+        width: var(--chat-input-icon-size);
+        height: var(--chat-input-icon-size);
+    }
+
+    &:hover {
+        background-color: var(--interactive-background-selected);
+        color: var(--interactive-text-hover);
+    }
+}
+
+
+/* ---------- Attachments ---------- */
+
+/* The attachments take the first line of the box. The text field must then not ask for a whole line. */
+.composer-box:has(> .composer-attachments) {
+    flex-wrap: wrap;
+
+    > .composer-input {
+        flex: 1 1 0;
+        width: 0;
+    }
+}
+
+/* As wide as the box: the margins cancel its padding. */
+.composer-attachments {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 24px;
+    box-sizing: border-box;
+    width: calc(100% + var(--space-16) - 1px + 12px);
+    margin-block: 0;
+    margin-inline: calc(1px - var(--space-16)) -12px;
+    padding: 20px 10px 10px;
+    list-style: none;
+    overflow-x: auto;
+    isolation: isolate;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thin-thumb) var(--scrollbar-thin-track);
+}
+
+.attachment {
+    position: relative;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 200px;
+    height: 200px;
+    padding: 8px;
+    border: 1px solid var(--border-normal);
+    border-radius: var(--radius-sm);
+    background-color: var(--background-surface-high);
+    box-shadow: var(--shadow-low);
+
+    &.is-failed {
+        border-color: var(--text-feedback-critical);
+    }
+}
+
+.attachment-preview {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+
+    img,
+    video {
+        max-width: 100%;
+        max-height: 100%;
+        border-radius: var(--radius-sm);
+        object-fit: contain;
+    }
+
+    svg {
+        width: 72px;
+        height: 96px;
+        color: var(--interactive-icon-default);
+    }
+}
+
+.attachment-name {
+    flex: none;
+    margin-top: 8px;
+    color: var(--text-default);
+    font-size: 14px;
+    font-weight: var(--font-weight-normal);
+    line-height: 1.2857142857142858;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+
+    .attachment.is-failed & {
+        color: var(--text-feedback-critical);
+    }
+}
+
+/* Discord shows the progress in the message being sent. Same bar, in the card. */
+.attachment-progress {
+    display: block;
+    flex: none;
+    width: 100%;
+    height: 6px;
+    margin-top: 8px;
+    border: 0;
+    border-radius: 3px;
+    background-color: var(--progressbar-track-background);
+    overflow: hidden;
+    appearance: none;
+
+    &::-webkit-progress-bar {
+        background-color: transparent;
+    }
+
+    &::-webkit-progress-value {
+        background-color: var(--progressbar-indicator-background);
+        transition: inline-size 0.2s ease;
+    }
+
+    &::-moz-progress-bar {
+        background-color: var(--progressbar-indicator-background);
+    }
+}
+
+/* Discord has a bar of three buttons on the corner of the card: spoiler, edit, remove. */
+.attachment-remove {
+    position: absolute;
+    top: 8px;
+    inset-inline-end: 8px;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    padding: 4px;
+    border: 0;
+    border-radius: 4px;
+    background-color: var(--background-surface-highest);
+    box-shadow: var(--shadow-border), var(--shadow-low);
+    color: var(--control-critical-secondary-text-default);
+    cursor: pointer;
+    transform: translate(25%, -25%);
+    transition: box-shadow 0.1s ease-out;
+
+    svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    &:hover {
+        background-image: linear-gradient(var(--interactive-background-hover) 0 0);
+        box-shadow: var(--shadow-border), var(--shadow-medium);
+        color: var(--control-critical-secondary-text-hover);
+    }
+
+    &:active {
+        padding-block: 5px 3px;
+        background-image: linear-gradient(var(--interactive-background-active) 0 0);
+        color: var(--control-critical-secondary-text-active);
+    }
+}
+
+
+/* ---------- Drop overlay ---------- */
+
+.drop-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--opacity-black-80);
+    color: var(--white);
+    font-size: 22px;
+    font-weight: var(--font-weight-bold);
+    line-height: 1.25;
+    text-align: center;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+    /* The text wraps inside the box, which is 310px wide. */
+    padding-inline: max(calc(50% - 147px), 24px);
+
+    &[hidden] {
+        display: none;
+    }
+
+    /* The box, and its dashed border 10px inside. */
+    &::before,
+    &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        z-index: -1;
+        box-sizing: border-box;
+        translate: -50% -50%;
+    }
+
+    &::before {
+        width: min(330px, 100% - 16px);
+        height: 190px;
+        border-radius: 10px;
+        background: var(--brand-500);
+        animation: drop-overlay-bounce 0.8s ease;
+    }
+
+    &::after {
+        width: min(310px, 100% - 36px);
+        height: 170px;
+        border: 2px dashed var(--opacity-white-40);
+        border-radius: 6px;
+    }
+}
+
+@keyframes drop-overlay-bounce {
+    0% {
+        width: min(310px, 100% - 36px);
+        height: 170px;
+        transform: scale(0.99);
+    }
+
+    15% {
+        width: min(330px, 100% - 16px);
+        height: 190px;
+    }
+
+    33.3334% {
+        transform: scale(1.005);
+    }
+
+    54.1667% {
+        transform: scale(0.995);
+    }
+
+    70.8334%,
+    100% {
+        transform: scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .drop-overlay::before {
+        animation: none;
+    }
+}

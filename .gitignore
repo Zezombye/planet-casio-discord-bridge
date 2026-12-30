@@ -1,0 +1,6 @@
+__pycache__/
+# Avatars downloaded by server.py.
+/cache/
+# Session of the account that posts: never to be published.
+/cookie.json
+/discord-embed-doc
