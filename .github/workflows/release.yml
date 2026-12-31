@@ -1,0 +1,101 @@
+name: Release
+
+# When a new version in extension/manifest.json is pushed to master, Mozilla signs the extension (without it, Firefox doesn't keep it), and a release is made with:
+# - shoutbox_discord_<version>.xpi: signed, for Firefox
+# - shoutbox_discord_<version>.zip: for Chrome
+# - updates.json: where the installed extensions look for a new version ("update_url" in the manifest)
+#
+# Whoever can push here must not be able to update the extension of everybody: the job that signs waits for an approval, given on github.com. This is not set here but in the environment "release" of the repository (Settings, Environments), which has:
+# - "Required reviewers"
+# - the secrets AMO_API_KEY ("JWT issuer") and AMO_API_SECRET ("JWT secret"), from https://addons.mozilla.org/developers/addon/api/key/ with the account that owns the extension. They must not be secrets of the repository: any workflow that is pushed can read those, without an approval.
+
+on:
+  push:
+    branches: [master]
+    paths: ["extension/**", ".github/workflows/release.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # with pipefail, unlike the default
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      new: ${{ steps.version.outputs.new }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Look for a new version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python3 -c 'import json; print(json.load(open("extension/manifest.json"))["version"])')
+          tags=$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[].tag_name')
+          if grep --fixed-strings --line-regexp --quiet "v$version" <<< "$tags"; then
+            echo "::notice::$version is already released: change the version in extension/manifest.json to make a release."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Check the extension
+        run: |
+          npm install --global --ignore-scripts --before 2026-11-09 web-ext@10.8.0 # the date is for its dependencies: what is published later is not installed
+          web-ext lint --source-dir extension --self-hosted
+
+  release:
+    needs: check
+    if: needs.check.outputs.new == 'true'
+    runs-on: ubuntu-latest
+    environment: release # waits for the approval
+    concurrency: release
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install web-ext
+        run: npm install --global --ignore-scripts --before 2026-11-09 web-ext@10.8.0
+
+      - name: Package and sign
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_API_SECRET }}
+        run: |
+          web-ext build --source-dir extension --artifacts-dir dist --filename "shoutbox_discord_$VERSION.zip"
+          # Mozilla accepts a version only once. The approval is automatic, but can take a while: up to one hour here.
+          web-ext sign --source-dir extension --artifacts-dir dist --channel unlisted --approval-timeout 3600000
+          mv dist/*.xpi "dist/shoutbox_discord_$VERSION.xpi"
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - > dist/updates.json <<'END'
+          import hashlib, json, os
+          version, repository = os.environ["VERSION"], os.environ["GITHUB_REPOSITORY"]
+          name = f"shoutbox_discord_{version}.xpi"
+          gecko = json.load(open("extension/manifest.json"))["browser_specific_settings"]["gecko"]
+          update = {
+              "version": version,
+              "update_link": f"https://github.com/{repository}/releases/download/v{version}/{name}",
+              "update_hash": "sha256:" + hashlib.sha256(open(f"dist/{name}", "rb").read()).hexdigest(),
+              "applications": {"gecko": {"strict_min_version": gecko["strict_min_version"]}},
+          }
+          print(json.dumps({"addons": {gecko["id"]: {"updates": [update]}}}, indent=4))
+          END
+          gh release create "v$VERSION" "dist/shoutbox_discord_$VERSION.xpi" "dist/shoutbox_discord_$VERSION.zip" dist/updates.json --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$VERSION" --generate-notes

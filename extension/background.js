@@ -126,8 +126,12 @@ const promised = (request) => new Promise((resolve, reject) => {
 });
 
 const database = (() => {
-    const request = indexedDB.open("cache", 1);
-    request.onupgradeneeded = () => request.result.createObjectStore("entries", { keyPath: "key" }).createIndex("madeAt", "madeAt");
+    // To increase when the form of the previews changes: the cache starts again from nothing.
+    const request = indexedDB.open("cache", 2);
+    request.onupgradeneeded = () => {
+        if (request.result.objectStoreNames.contains("entries")) request.result.deleteObjectStore("entries");
+        request.result.createObjectStore("entries", { keyPath: "key" }).createIndex("madeAt", "madeAt");
+    };
     return promised(request);
 })();
 

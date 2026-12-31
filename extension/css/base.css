@@ -95,6 +95,8 @@ body {
 @media (max-width: 760px) {
     .channels {
         grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+        /* Swipes change the channel (js/app.js): the browser keeps the rest. */
+        touch-action: pan-y pinch-zoom;
     }
 
     .channel {

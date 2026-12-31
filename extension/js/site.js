@@ -61,29 +61,39 @@ async function callApi(action, parameters, method = "GET") {
 // Messages
 
 const isRobot = (message) => message.groupname === "Robot";
-const isForumLink = (link) => /^https?:\/\/(www\.)?planet-casio\.com\/Fr\/forums\//.test(link);
 
 function linksOf(message) {
     const content = new DOMParser().parseFromString(message.content, "text/html");
     return [...new Set([...content.querySelectorAll("a[href]")].map((link) => link.getAttribute("href")).filter(isWebUrl))];
 }
 
-// What the page needs next to the fields of the API: which links get a preview (the post itself for an announcement of the forum, nothing for the other messages of robots, the links to other sites for members), and whether the preview says all of the message.
+// GLaDOS announces what is new on the site: "Nouveau message de X dans le topic Y", "Nouveau programme de X : Y", "Nouveau commentaire de X sur un programme : Y". The site gives these messages in both channels.
+const isAnnouncement = (message) => isRobot(message) && message.source !== "DELETION" && /^(<[^>]*>|\s)*Nouve(au|l)/.test(message.content);
+const isAnnouncedPage = (link) => /^https?:\/\/(www\.)?planet-casio\.com\/Fr\/(forums\/topic|programmes\/programme)\d/.test(link);
+
+// What the page needs next to the fields of the API: which links get a preview (the page itself for an announcement, nothing for the other messages of robots, the links to other sites for members), whether the preview says all of the message, and who the message is from.
 function prepareMessage(message) {
+    message.content = withEmails(message.content);
     const links = message.source === "DELETION" ? [] : linksOf(message);
-    message.embeds = isRobot(message) ? links.filter(isForumLink).slice(0, 1) : links.filter((link) => URL.canParse(link) && !/^https?:\/\/(www\.)?planet-casio\.com\/Fr\b/.test(link)).slice(0, PREVIEWS_PER_MESSAGE);
-    message.forum = isRobot(message) && message.embeds.length > 0 && message.content.includes("Nouveau message de ") && message.content.includes(" dans le topic ");
+    message.embeds = isRobot(message) ? links.filter(isAnnouncedPage).slice(0, 1) : links.filter((link) => URL.canParse(link) && !/^https?:\/\/(www\.)?planet-casio\.com\/Fr\b/.test(link)).slice(0, PREVIEWS_PER_MESSAGE);
+    message.isAnnouncement = isAnnouncement(message) && message.embeds.length > 0;
+    const profile = message.isAnnouncement ? links.find((link) => link.includes("/voir_profil.php?")) : null;
+    message.from = (profile && new URL(profile).searchParams.get("membre")) ?? message.author;
     return message;
 }
 
-// The messages of one channel. `onAnswer` gets { messages, username } or { error }.
+// The messages of one channel. `onAnswer` gets { messages, username } or { error }. Each channel has its own delays: what happens in one says nothing about the other.
 class Feed {
     constructor(name, onAnswer) {
         this.name = name;
         this.onAnswer = onAnswer;
         this.lastId = 0;
+        this.shownIds = new Set();
         this.username = null;
         this.last = Promise.resolve();
+        this.timer = null;
+        this.delay = 0;
+        this.errorDelay = ERROR_DELAY_MS;
     }
 
     // One request at a time: two answers for the same `since` would give the messages twice.
@@ -97,37 +107,48 @@ class Feed {
         return this.exclusively(async () => this.receive(await callApi("read", { since: this.lastId, channel: this.name })));
     }
 
-    post(text) {
-        return this.exclusively(async () => this.receive(await callApi("post", { message: withUnicodeEmojis(text), since: this.lastId, channel: this.name }, "POST")));
+    async post(text) {
+        await this.exclusively(async () => this.receive(await callApi("post", { message: withUnicodeEmojis(text), since: this.lastId, channel: this.name }, "POST")));
+        // Somebody may answer: look often again.
+        this.delay = this.shortestDelay;
+        this.pollIn(this.delay);
     }
 
-    // Returns the number of new messages.
+    // Returns whether something has changed in what is shown. Announcements and deletions come in both channels: those that this one doesn't show are not a sign of activity here.
     receive({ messages, username }) {
         const news = messages.filter(({ id }) => id > this.lastId);
         this.lastId = Math.max(this.lastId, ...news.map(({ id }) => id));
         this.username = username ?? null;
-        const deleted = new Set(news.filter(({ source }) => source === "DELETION").map(({ content }) => Number.parseInt(content, 10)));
-        // The announcements of the forum are in both channels: only shown in #projets.
-        const shown = news.filter(({ id }) => !deleted.has(id)).map(prepareMessage).filter((message) => !(this.name === "hs" && isRobot(message) && message.embeds.length));
-        this.onAnswer({ messages: shown, username: this.username });
-        return news.length;
+        const deletions = news.filter(({ source }) => source === "DELETION");
+        const deletedIds = new Set(deletions.map(({ content }) => Number.parseInt(content, 10)));
+        const isShown = (message) => message.source !== "DELETION" && !deletedIds.has(message.id) && !(this.name === "hs" && isAnnouncement(message));
+        const shown = news.filter(isShown).map(prepareMessage);
+        const hasRemoved = [...deletedIds].some((id) => this.shownIds.delete(id));
+        for (const { id } of shown) this.shownIds.add(id);
+        this.onAnswer({ messages: [...shown, ...deletions], username: this.username });
+        return shown.length > 0 || hasRemoved;
     }
 
-    async run() {
-        const base = () => (this.username ? POLL_LOGGED_IN_MS : POLL_GUEST_MS);
-        let delay = 0;
-        let errorDelay = ERROR_DELAY_MS;
-        for (;;) {
-            try {
-                delay = (await this.read()) || !delay ? base() : Math.min(delay + (delay < 7000 ? 400 : 2000), POLL_MAX_MS);
-                errorDelay = ERROR_DELAY_MS;
-                await sleep(delay);
-            } catch (error) {
-                console.error(`#${this.name} :`, error);
-                this.onAnswer({ error: error.message });
-                await sleep(errorDelay);
-                errorDelay = Math.min(errorDelay * 2, ERROR_DELAY_MAX_MS);
-            }
+    get shortestDelay() {
+        return this.username ? POLL_LOGGED_IN_MS : POLL_GUEST_MS;
+    }
+
+    pollIn(delay) {
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => this.poll(), delay);
+    }
+
+    async poll() {
+        try {
+            const isActive = await this.read();
+            this.delay = isActive || !this.delay ? this.shortestDelay : Math.min(this.delay + (this.delay < 7000 ? 400 : 2000), POLL_MAX_MS);
+            this.errorDelay = ERROR_DELAY_MS;
+            this.pollIn(this.delay);
+        } catch (error) {
+            console.error(`#${this.name} :`, error);
+            this.onAnswer({ error: error.message });
+            this.pollIn(this.errorDelay);
+            this.errorDelay = Math.min(this.errorDelay * 2, ERROR_DELAY_MAX_MS);
         }
     }
 }
@@ -199,18 +220,19 @@ class Avatars {
     }
 }
 
-// Posts of the forum. Several announcements often lead to the same page.
-const topicPages = new Map(); // path -> Map of posts
+// What GLaDOS announces. Several announcements often lead to the same page.
+const announcedPages = new Map(); // path -> Map of posts, see forum.js
 
-// The preview of the post that GLaDOS announces, or null when it isn't there (deleted, or moved to another page).
-async function forumPreview(url) {
+// The preview of a post, a program or a comment, or null when it isn't there (deleted, or moved to another page).
+async function announcementPreview(url) {
     const { pathname, hash } = new URL(url);
     const id = /^#\d+$/.test(hash) ? Number(hash.slice(1)) : null;
-    if (!topicPages.get(pathname)?.has(id)) {
+    if (!announcedPages.get(pathname)?.has(id)) {
         const response = await downloads.get(pathname, { isUrgent: true });
         if (!response.ok) return null;
-        topicPages.set(pathname, parseTopic(await response.text()));
+        const parse = pathname.startsWith("/Fr/programmes/") ? parseProgram : parseTopic;
+        announcedPages.set(pathname, parse(await response.text()));
     }
-    const post = topicPages.get(pathname).get(id);
+    const post = announcedPages.get(pathname).get(id);
     return post ? { kind: "forum", ...post } : null;
 }

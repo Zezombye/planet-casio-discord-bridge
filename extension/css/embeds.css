@@ -957,7 +957,7 @@
 .embed-heading {
     margin-top: 8px;
     color: var(--text-strong);
-    font-size: 1.25rem;
+    font-size: 1rem;
     font-weight: var(--font-weight-semibold);
     line-height: 1.375em;
 
@@ -1021,6 +1021,39 @@
         summary {
             font-weight: var(--font-weight-medium);
             cursor: pointer;
+        }
+    }
+}
+
+.embed-expand {
+    display: none;
+    justify-self: start;
+    margin-top: 8px;
+    color: var(--text-link);
+    font-size: 14px;
+    font-weight: var(--font-weight-medium);
+    line-height: 1.2857142857142858;
+}
+
+/* Same width as in base.css. A scrollbar in a page that scrolls is a trap for fingers: a button instead. */
+@media (max-width: 760px) {
+    .embed.is-forum {
+        .embed-description {
+            overflow: hidden;
+        }
+
+        &.is-expanded .embed-description {
+            max-height: none;
+        }
+
+        &.is-cut {
+            .embed-description {
+                mask-image: linear-gradient(to bottom, black calc(100% - 64px), transparent);
+            }
+
+            .embed-expand {
+                display: block;
+            }
         }
     }
 }

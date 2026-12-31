@@ -1,4 +1,4 @@
-// Reads the posts of a page of the forum of Planète Casio, which has no API.
+// Reads the pages of Planète Casio, which has no API for them: posts of the forum, programs and their comments.
 
 const SITE = "https://www.planet-casio.com";
 
@@ -11,6 +11,9 @@ const BLOCK_TAGS = new Set(["div", "p", "center", "h1", "h2", "h3", "h4", "h5", 
 const escapeHtml = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const squeeze = (text) => text.replace(/\s+/g, " ").trim();
 const trimHtml = (html) => html.replace(/^(?:\s|<br>)+|(?:\s|<br>)+$/g, "");
+
+// The site hides email addresses in pictures, even in the middle of a link, which no longer works: https://site/@somebody@mastodon.example/1. Puts the text back.
+const withEmails = (html) => html.replace(/<img src="\/scripts\/public\/email\.php\?domain=([^"&]*)&(?:amp;)?user=([^"&]*)"[^>]*>/g, (_, domain, user) => `${user}@${domain.replaceAll("▶", ".")}`);
 
 function absoluteUrl(url, base) {
     try {
@@ -63,17 +66,30 @@ function cleanPost(nodes) {
     return html.replace(/(<br>|<\/?div>|<li>|<\/blockquote>|<\/pre>|<\/details>) +/g, "$1");
 }
 
+// Who has written, from the block that the site puts next to each post.
+function readProfile(profile) {
+    const name = profile.querySelector("a.profile-name");
+    const group = profile.querySelector(".profile-group");
+    const avatar = /\/storage\/avatars\/(\d+)\.\w+/.exec(profile.querySelector("img")?.getAttribute("src") ?? "");
+    return {
+        author: squeeze(name.textContent),
+        author_url: absoluteUrl(name.getAttribute("href"), SITE),
+        // The pages of programs have the colours of the group one level further down.
+        author_css: (group?.querySelector("[style]") ?? group)?.getAttribute("style") ?? "",
+        author_id: avatar ? Number(avatar[1]) : null,
+    };
+}
+
 // The posts of a page, as a Map from their number to their content. The first post of the topic, which the site repeats on every page, has the key null.
 function parseTopic(html) {
-    const page = new DOMParser().parseFromString(html, "text/html");
+    const page = new DOMParser().parseFromString(withEmails(html), "text/html");
     const title = squeeze(page.querySelector(".topic-intro h4")?.textContent ?? "") || null;
     const posts = new Map();
     for (const block of page.querySelectorAll("div.topic-post")) {
         const profile = block.querySelector(":scope > .profile");
         const body = block.querySelector(":scope > div:not(.profile)");
-        const name = profile?.querySelector("a.profile-name");
         const intro = body?.querySelector(":scope > .topic-intro, :scope > .topic-post-intro");
-        if (!name || !intro) continue;
+        if (!profile?.querySelector("a.profile-name") || !intro) continue;
         const isFirst = intro.classList.contains("topic-intro");
         const id = isFirst ? null : Number.parseInt(intro.querySelector("a[name]")?.name, 10);
         if (Number.isNaN(id)) continue;
@@ -85,15 +101,43 @@ function parseTopic(html) {
             }
             content.push(node);
         }
-        const avatar = /\/storage\/avatars\/(\d+)\.\w+/.exec(profile.querySelector("img")?.getAttribute("src") ?? "");
-        posts.set(id, {
+        posts.set(id, { heading: isFirst ? "" : "Nouveau message dans ", title, ...readProfile(profile), html: trimHtml(cleanPost(content)) });
+    }
+    return posts;
+}
+
+// The same for the page of a program: its comments, and the program itself with the key null.
+function parseProgram(html) {
+    const page = new DOMParser().parseFromString(withEmails(html), "text/html");
+    const name = page.querySelector('#old span.color[style*="font-size: 20px"]');
+    const title = squeeze(name?.textContent ?? "") || null;
+    const posts = new Map();
+
+    const block = name?.closest("td");
+    const profile = block?.querySelector(".profile");
+    if (profile?.querySelector("a.profile-name")) {
+        const label = [...block.querySelectorAll("span.color")].find((node) => squeeze(node.textContent) === "Description :");
+        const content = [];
+        // Until the next part of the page.
+        for (let node = label?.nextSibling; node && node.nodeName !== "HR" && !(node.nodeType === Node.ELEMENT_NODE && node.matches("span.color")); node = node.nextSibling) content.push(node);
+        const picture = block.querySelector('img[src*="/storage/program-images/"]');
+        posts.set(null, {
+            heading: "Nouveau programme : ",
             title,
-            author: squeeze(name.textContent),
-            author_url: absoluteUrl(name.getAttribute("href"), SITE),
-            author_css: profile.querySelector(".profile-group")?.getAttribute("style") ?? "",
-            author_id: avatar ? Number(avatar[1]) : null,
+            ...readProfile(profile),
             html: trimHtml(cleanPost(content)),
+            picture: picture && { url: absoluteUrl(picture.getAttribute("src"), SITE), width: picture.width || null, height: picture.height || null },
         });
+    }
+
+    for (const anchor of page.querySelectorAll("#old a[name]")) {
+        const comment = anchor.closest("table");
+        const text = comment?.rows[1]?.cells[0];
+        const writer = comment?.parentElement.closest("tr")?.cells[0];
+        if (!/^\d+$/.test(anchor.name) || !text || !writer) continue;
+        // Guests can comment too: they only have a name.
+        const author = writer.querySelector(".profile a.profile-name") ? readProfile(writer.querySelector(".profile")) : { author: squeeze(writer.querySelector("b")?.textContent ?? "Invité"), author_url: null, author_css: "", author_id: null };
+        posts.set(Number(anchor.name), { heading: "Nouveau commentaire sur ", title, ...author, html: trimHtml(cleanPost([...text.childNodes])) });
     }
     return posts;
 }

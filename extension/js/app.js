@@ -53,7 +53,10 @@ function avatarFor(authorId, name) {
 }
 
 // The messages of robots stand alone, without avatar nor name. Except for the posts of the forum, that GLaDOS sends as previews.
-const isSystem = (message) => message.groupname === "Robot" && !message.forum;
+const isSystem = (message) => message.groupname === "Robot" && !message.isAnnouncement;
+
+// What the member has written, here or on the site, is no news to them.
+const isOwn = (message) => message.from.toLowerCase() === state.username;
 
 const isSameAuthor = (message, other) => message.author === other.author && message.source === other.source && isSystem(message) === isSystem(other);
 
@@ -155,13 +158,14 @@ class Channel {
         const first = !this.loaded;
         this.loaded = true;
         const seen = document.hasFocus() && this.stuck && this.onScreen;
-        if (added.length && !first && !seen) {
+        const news = added.filter((message) => !isOwn(message));
+        if (news.length && !first && !seen) {
             if (this.unread === 0) {
                 // The red line of the previous batch, already read, moves: draw the list again.
                 redraw ||= this.newSince !== null;
-                this.newSince = added[0].id;
+                this.newSince = news[0].id;
             }
-            this.unread += added.length;
+            this.unread += news.length;
         }
 
         const previous = redraw ? undefined : this.messages.at(-1);
@@ -175,7 +179,7 @@ class Channel {
         // The latest messages are the ones on screen: their previews first.
         for (const message of added.reverse()) {
             if (!isSystem(message)) avatars.want(message.author_id);
-            for (const url of message.embeds) (message.forum || isRobot(message) ? forumPreviews : previews).want(url);
+            for (const url of message.embeds) (isRobot(message) ? announcementPreviews : previews).want(url);
         }
     }
 
@@ -222,7 +226,7 @@ class Channel {
             username.title = message.groupname;
             renderAuthorStyle(username, message.groupcss);
             header.append(username);
-            if (message.forum) header.append(element("span", "app-tag", "BOT"));
+            if (message.isAnnouncement) header.append(element("span", "app-tag", "BOT"));
             if (message.source !== "SHOUTBOX") header.append(element("span", "source-tag", message.source));
             header.append(time);
             node.append(avatarFor(message.author_id, message.author), header);
@@ -232,7 +236,7 @@ class Channel {
 
         const content = element("div", "message-content markup");
         // The preview of a post says what the announcement says, which is only there while waiting for it (or if the post is gone).
-        const isReplaced = message.forum && state.embeds.has(message.embeds[0]);
+        const isReplaced = message.isAnnouncement && state.embeds.has(message.embeds[0]);
         const { mentionsUser } = renderContent(content, isReplaced ? "" : message.content, state);
         if (mentionsUser) node.classList.add("is-mentioned");
         node.append(content);
@@ -261,7 +265,7 @@ class Channel {
             const node = slot.closest(".message");
             const message = this.messages.find((other) => other.id === Number(node.dataset.id));
             // The preview of a post takes the place of the text.
-            if (message.forum) node.replaceWith(this.messageNode(message, dateOf(message), node.classList.contains("is-group-start")));
+            if (message.isAnnouncement) node.replaceWith(this.messageNode(message, dateOf(message), node.classList.contains("is-group-start")));
             else this.fillSlot(slot);
         }
         this.stick();
@@ -455,7 +459,7 @@ class Channel {
 let channels = [];
 let currentChannel = null;
 
-// Previews and avatars, in the background. The posts of the forum come from planet-casio.com, one at a time.
+// Previews and avatars, in the background. What GLaDOS announces is read on planet-casio.com, one page at a time.
 
 function showPreview(url, preview) {
     state.embeds.set(url, preview);
@@ -464,7 +468,7 @@ function showPreview(url, preview) {
 }
 
 const previews = new Previews(makePreview, 4, showPreview);
-const forumPreviews = new Previews(forumPreview, 1, showPreview);
+const announcementPreviews = new Previews(announcementPreview, 1, showPreview);
 const avatars = new Avatars((authorId, url) => {
     state.avatars.set(authorId, url);
     channels.forEach((channel) => channel.updateAvatar(authorId));
@@ -510,6 +514,31 @@ function showChannel(current) {
     }
 }
 
+// On narrow screens, a swipe to the left shows the next channel, to the right the previous one. No animation, as with the tabs.
+function setUpSwipe() {
+    const area = document.querySelector(".channels");
+    let start = null;
+    // Not from what a finger already moves: a wide table or code, attachments, a video and its time bar.
+    const isMovable = (target) => target.closest("video, audio, .composer") !== null || (() => {
+        for (let node = target; node !== area; node = node.parentElement) if (node.scrollWidth > node.clientWidth && getComputedStyle(node).overflowX !== "visible" && getComputedStyle(node).overflowX !== "hidden") return true;
+        return false;
+    })();
+    area.addEventListener("touchstart", ({ touches, target }) => {
+        const isAlone = touches.length === 1 && isNarrow.matches && visualViewport.scale === 1;
+        start = isAlone && !isMovable(target) ? { x: touches[0].clientX, y: touches[0].clientY, time: Date.now() } : null;
+    }, { passive: true });
+    area.addEventListener("touchend", ({ changedTouches: [touch] }) => {
+        if (!start) return;
+        const [x, y] = [touch.clientX - start.x, touch.clientY - start.y];
+        // Mostly horizontal, long enough, and quick enough not to be a selection of text.
+        if (Math.abs(x) > 60 && Math.abs(x) > 2 * Math.abs(y) && Date.now() - start.time < 600) {
+            const next = channels[channels.indexOf(currentChannel) + (x < 0 ? 1 : -1)];
+            if (next) showChannel(next);
+        }
+        start = null;
+    }, { passive: true });
+}
+
 const PAGE_TITLE = "Shoutbox · Planète Casio";
 function updateTitle() {
     const unread = channels.reduce((total, channel) => total + channel.unread, 0);
@@ -523,11 +552,12 @@ function startApp() {
     createTabs();
     showChannel(channels[0]);
     setUpViewer();
+    setUpSwipe();
 
     window.addEventListener("focus", () => channels.forEach((channel) => channel.updateUnread()));
     // The red line stays while the messages are being read, and goes away on leaving, like Discord.
     window.addEventListener("blur", () => channels.forEach((channel) => channel.clearNewLine()));
     isNarrow.addEventListener("change", () => showChannel(currentChannel));
     setInterval(() => channels.forEach((channel) => channel.updateStatus()), 1000);
-    channels.forEach((channel) => channel.feed.run());
+    channels.forEach((channel) => channel.feed.poll());
 }

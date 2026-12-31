@@ -223,7 +223,7 @@ function fileCard(url, { name, size }) {
     return element("div", "file-card", file, element("div", "file-card-text", linkTo(url, "file-card-name", name), element("span", "file-card-size", formatSize(size))));
 }
 
-// Posts of the forum, laid out like a status: who, where, and the text.
+// Posts of the forum, programs and comments, laid out like a status: who, where, and the text.
 
 const FORUM_COLOUR = "#097ba1"; // the blue of the site
 
@@ -233,11 +233,18 @@ function forumPost(url, post, avatarFor) {
     avatar.className = "embed-author-icon";
     const name = linkTo(post.author_url, "embed-author-name", post.author);
     renderAuthorStyle(name, post.author_css);
-    // Without the number of a post, the link is to a whole topic.
-    const heading = element("h2", "embed-heading", /#\d+$/.test(url) ? "Nouveau message dans " : null, linkTo(url, "", post.title ?? "ce topic"));
+    const heading = element("h3", "embed-heading", post.heading, linkTo(url, "", post.title ?? "cette page"));
     const description = element("div", "embed-description markup");
     renderContent(description, post.html, null);
-    node.append(element("div", "embed-author", avatar, name), heading, description);
+    // On narrow screens, long texts are cut instead of having a scrollbar: only there does the CSS show the button.
+    const expand = element("button", "embed-expand", "Voir plus");
+    expand.type = "button";
+    expand.addEventListener("click", () => node.classList.add("is-expanded"));
+    const update = () => node.classList.toggle("is-cut", description.scrollHeight > description.clientHeight + 1);
+    new ResizeObserver(update).observe(description);
+    description.addEventListener("load", update, true); // pictures
+    node.append(element("div", "embed-author", avatar, name), heading, description, expand);
+    if (post.picture) node.append(linkedPicture(post.picture, LARGE));
     return node;
 }
 

@@ -1,3 +1,4 @@
-# Session of a Planète Casio account, from the old server version: never to be published.
+__pycache__/
+# Session of a Planète Casio account, for server.py: never to be published.
 /cookie.json
 /discord-embed-doc
